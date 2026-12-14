@@ -8,7 +8,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@goya24/vue": "workspace:*",
+    "@resolvena/vue": "workspace:*",
     "vue": "^3.5.13"
   },
   "devDependencies": {

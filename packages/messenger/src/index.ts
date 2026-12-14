@@ -5,9 +5,12 @@ export type {
   Messenger,
   MessengerEvent,
   MessengerEvents,
+  MessengerLook,
   MessengerOptions,
   MessengerState,
+  MountTarget,
   Theme,
   Unsubscribe,
+  UpdateOptions,
   User,
 } from "./types";

@@ -3,17 +3,20 @@ import type {
   Messenger,
   MessengerEvent,
   MessengerEvents,
+  MessengerLook,
   MessengerOptions,
   MessengerState,
+  MountTarget,
   Unsubscribe,
+  UpdateOptions,
   User,
 } from "./types";
 
 /** Where the messenger is served from unless told otherwise. */
-export const DEFAULT_ORIGIN = "https://goya24.com";
+export const DEFAULT_ORIGIN = "https://resolvena.com";
 
 /** Marks the tag this package injected, so `destroy()` removes only its own. */
-const SCRIPT_ATTRIBUTE = "data-goya24-sdk";
+const SCRIPT_ATTRIBUTE = "data-resolvena-sdk";
 
 const EVENTS: readonly MessengerEvent[] = ["ready", "open", "close", "unread", "error"];
 
@@ -32,14 +35,14 @@ let current: MessengerImpl | null = null;
 export function load(options: MessengerOptions): Messenger {
   if (typeof window === "undefined" || typeof document === "undefined") {
     throw new Error(
-      "@goya24/messenger: load() needs a browser. Call it from an effect, after hydration.",
+      "@resolvena/messenger: load() needs a browser. Call it from an effect, after hydration.",
     );
   }
   const normalised = normalise(options);
   if (current && !current.destroyed) {
     if (current.options.key !== normalised.key) {
       console.warn(
-        `@goya24/messenger: load() was called again with a different key (${normalised.key}); ` +
+        `@resolvena/messenger: load() was called again with a different key (${normalised.key}); ` +
           `the messenger already on the page (${current.options.key}) is kept. ` +
           "Call destroy() first to switch workspaces.",
       );
@@ -47,7 +50,7 @@ export function load(options: MessengerOptions): Messenger {
     return current;
   }
   current = new MessengerImpl(normalised);
-  current.mount();
+  current.start();
   return current;
 }
 
@@ -60,18 +63,18 @@ type Normalised = MessengerOptions & { key: string; origin: string };
 
 function normalise(options: MessengerOptions): Normalised {
   if (!options || typeof options !== "object") {
-    throw new TypeError("@goya24/messenger: load() takes an options object.");
+    throw new TypeError("@resolvena/messenger: load() takes an options object.");
   }
   const key = typeof options.key === "string" ? options.key.trim() : "";
   if (!key) {
     throw new TypeError(
-      "@goya24/messenger: `key` is required — the workspace's public key from Settings → Install.",
+      "@resolvena/messenger: `key` is required — the workspace's public key from Settings → Install.",
     );
   }
   const origin = (options.origin || DEFAULT_ORIGIN).trim().replace(/\/+$/, "");
   if (!/^https?:\/\/[^/\s]+$/.test(origin)) {
     throw new TypeError(
-      `@goya24/messenger: \`origin\` must be a bare origin like https://goya24.com, got "${origin}".`,
+      `@resolvena/messenger: \`origin\` must be a bare origin like https://resolvena.com, got "${origin}".`,
     );
   }
   return { ...options, key, origin };
@@ -84,6 +87,7 @@ function tagUser(user: User): Record<string, unknown> {
   if (user.hash) out.hash = user.hash;
   if (user.email) out.email = user.email;
   if (user.name) out.name = user.name;
+  if (user.phone) out.phone = user.phone;
   if (user.plan) out.plan = user.plan;
   if (user.traits && Object.keys(user.traits).length) out.traits = user.traits;
   return out;
@@ -94,9 +98,107 @@ function claim(user: User): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   if (user.email) out.email = user.email;
   if (user.name) out.name = user.name;
+  if (user.phone) out.phone = user.phone;
   if (user.plan) out.plan = user.plan;
   out.attributes = user.traits ?? {};
   return out;
+}
+
+/**
+ * The `update()` payload: the keys given, each one checked. A value the
+ * loader would ignore is dropped here with a warning rather than sent, so a
+ * typo says so on the site's own console instead of doing nothing quietly.
+ * `null` goes through: it hands the key back to the workspace's setting.
+ */
+function layout(options: UpdateOptions): Record<string, unknown> | null {
+  if (!options || typeof options !== "object") return null;
+  const out: Record<string, unknown> = {};
+  const { launcher, alignment, padding, suggestions } = options;
+  if (launcher === null || typeof launcher === "boolean") out.launcher = launcher;
+  else if (launcher !== undefined) refuse("launcher is true, false or null");
+  if (alignment === null || alignment === "left" || alignment === "right") {
+    out.alignment = alignment;
+  } else if (alignment !== undefined) refuse('alignment is "left", "right" or null');
+  if (padding === null) out.padding = null;
+  else if (padding !== undefined && typeof padding !== "object") {
+    refuse("padding is { x, y } in px, or null");
+  } else if (padding) {
+    const sides: Record<string, number | null> = {};
+    for (const axis of ["x", "y"] as const) {
+      const value = padding[axis];
+      if (value === null || (typeof value === "number" && Number.isFinite(value))) {
+        sides[axis] = value;
+      } else if (value !== undefined) refuse(`padding.${axis} is a number of px, or null`);
+    }
+    if (Object.keys(sides).length) out.padding = sides;
+  }
+  if (suggestions === null || suggestions === false) out.suggestions = suggestions;
+  else if (Array.isArray(suggestions) && suggestions.every((q) => typeof q === "string")) {
+    out.suggestions = suggestions;
+  } else if (suggestions !== undefined) refuse("suggestions is a list of questions, false or null");
+  return Object.keys(out).length ? out : null;
+}
+
+function refuse(what: string, call = "update()"): void {
+  console.warn(`@resolvena/messenger: ${call} left a value out — ${what}.`);
+}
+
+/** What each field of a look may be, and how to say so when it is not. */
+const isText = (value: unknown): boolean => typeof value === "string";
+const TEXT: [(value: unknown) => boolean, string] = [isText, "a string"];
+const LOOK: Record<string, [(value: unknown) => boolean, string]> = {
+  radius: [(v) => typeof v === "number" && Number.isFinite(v), "a number of px"],
+  followUps: [(v) => v === false, "false"],
+  accent: TEXT,
+  header: [
+    (v) => isText(v) || (Array.isArray(v) && v.length === 2 && v.every(isText)),
+    "a colour, or [colour, colour]",
+  ],
+  background: TEXT,
+  title: TEXT,
+  subtitle: TEXT,
+  avatar: TEXT,
+  greeting: TEXT,
+  greetingStyle: [(v) => v === "bubble", '"bubble"'],
+  suggestionStyle: [(v) => v === "chips", '"chips"'],
+  restart: [(v) => isText(v) || v === true, "a label, or true"],
+  placeholder: TEXT,
+  send: [(v) => v === "label", '"label"'],
+  attachments: [(v) => v === false, "false"],
+  voice: [(v) => v === false, "false"],
+  font: TEXT,
+};
+
+/**
+ * The `mount()` look: a copy of the fields given, each one checked, so a
+ * typo says so on the site's own console, and a look the caller changes
+ * afterwards does not change under a call still waiting for the loader.
+ * The loader caps the lengths and the messenger checks colours and
+ * pictures; this only checks shapes.
+ */
+function lookOf(look: MessengerLook | undefined): Record<string, unknown> | undefined {
+  if (look === undefined || look === null) return undefined;
+  if (typeof look !== "object") {
+    refuse("the look is an object", "mount()");
+    return undefined;
+  }
+  const out: Record<string, unknown> = {};
+  for (const [name, value] of Object.entries(look)) {
+    if (value === undefined) continue;
+    const rule = LOOK[name];
+    if (!rule) refuse(`a look has no "${name}"`, "mount()");
+    else if (!rule[0](value)) refuse(`${name} is ${rule[1]}`, "mount()");
+    else out[name] = Array.isArray(value) ? [...value] : value;
+  }
+  return out;
+}
+
+/** An element (of this document or a frame's — so not `instanceof`), or a selector. */
+function isTarget(target: unknown): target is MountTarget {
+  return (
+    (typeof target === "string" && target.trim() !== "") ||
+    (!!target && typeof target === "object" && (target as Node).nodeType === 1)
+  );
 }
 
 class MessengerImpl implements Messenger {
@@ -108,8 +210,9 @@ class MessengerImpl implements Messenger {
   private readonly pending: Array<(api: LoaderApi) => void> = [];
   private readonly handlers = new Map<MessengerEvent, Set<Handler>>();
   private readonly detach: Array<() => void> = [];
-  private state: MessengerState = { ready: false, open: false, unread: 0 };
+  private state: MessengerState = { ready: false, open: false, unread: 0, inline: false };
   private resolveReady: () => void = () => {};
+  private readonly warnedOld = new Set<string>();
 
   constructor(readonly options: Normalised) {
     this.ready = new Promise<void>((resolve) => {
@@ -117,7 +220,7 @@ class MessengerImpl implements Messenger {
     });
   }
 
-  mount(): void {
+  start(): void {
     // The site may already have the script tag from the install page. Adopt
     // it rather than loading a second copy, which the loader would refuse.
     if (window.__dastyar24Loaded && window.dastyar24) {
@@ -138,6 +241,10 @@ class MessengerImpl implements Messenger {
     if (this.options.padding?.y !== undefined) {
       script.dataset.verticalPadding = String(this.options.padding.y);
     }
+    // Only ever written to turn the launcher off: the loader's default is to
+    // draw it, and an attribute saying "yes, the normal thing" is one more
+    // thing to get wrong in a tag manager.
+    if (this.options.launcher === false) script.dataset.launcher = "none";
     if (this.options.user) script.dataset.user = JSON.stringify(tagUser(this.options.user));
     script.addEventListener("load", () => {
       if (window.dastyar24) this.attach(window.dastyar24);
@@ -161,7 +268,7 @@ class MessengerImpl implements Messenger {
     // A loader adopted after it booted has state we never heard.
     const known = api.getState?.();
     if (known?.ready) {
-      this.state = { ...known };
+      this.state = { ...this.state, ...known };
       this.resolveReady();
     }
     for (const call of this.pending.splice(0)) call(api);
@@ -227,6 +334,50 @@ class MessengerImpl implements Messenger {
     this.call((api) => api.identify(claim(user)));
   }
 
+  /**
+   * A widget.js from before `call` — a self-hosted resolvena that has not
+   * caught up. Said once, rather than on every route change.
+   */
+  private old(call: string, outcome: string): void {
+    if (this.warnedOld.has(call)) return;
+    this.warnedOld.add(call);
+    console.warn(
+      `@resolvena/messenger: the widget.js at ${this.options.origin} has no ${call}; ${outcome}`,
+    );
+  }
+
+  update(options: UpdateOptions): void {
+    const changes = layout(options);
+    if (!changes) return;
+    this.call((api) => {
+      if (api.update) api.update(changes);
+      else {
+        this.old(
+          "update()",
+          "the messenger was left where it was. Pass the options to load() instead.",
+        );
+      }
+    });
+  }
+
+  mount(target: MountTarget, look?: MessengerLook): void {
+    if (!isTarget(target)) {
+      console.warn(
+        "@resolvena/messenger: mount() takes an element that is in the page, or a selector that finds one.",
+      );
+      return;
+    }
+    const said = lookOf(look);
+    this.call((api) => {
+      if (api.mount) api.mount(target, said);
+      else this.old("mount()", "the messenger stayed in its corner.");
+    });
+  }
+
+  unmount(): void {
+    this.call((api) => api.unmount?.());
+  }
+
   on<E extends MessengerEvent>(
     event: E,
     handler: (detail: MessengerEvents[E]) => void,
@@ -248,7 +399,15 @@ class MessengerImpl implements Messenger {
   }
 
   getState(): MessengerState {
-    return { ...this.state };
+    // Where the frame sits changes without an event — mount(), a marked
+    // block added to the page or taken away — so it is asked, not kept.
+    let inline = false;
+    try {
+      inline = Boolean(this.api?.getState?.().inline);
+    } catch {
+      /* a loader whose getState() throws is in its corner as far as we know */
+    }
+    return { ...this.state, inline };
   }
 
   destroy(): void {
@@ -265,7 +424,7 @@ class MessengerImpl implements Messenger {
     this.script = null;
     this.api = null;
     this.handlers.clear();
-    this.state = { ready: false, open: false, unread: 0 };
+    this.state = { ready: false, open: false, unread: 0, inline: false };
     if (current === this) current = null;
   }
 }
