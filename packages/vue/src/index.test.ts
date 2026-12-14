@@ -1,22 +1,30 @@
 import { mount } from "@vue/test-utils";
-import { defineComponent, h, nextTick } from "vue";
+import { createSSRApp, defineComponent, h, nextTick, ref } from "vue";
+import { renderToString } from "vue/server-renderer";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type {
   Messenger,
   MessengerEvent,
   MessengerOptions,
   MessengerState,
-} from "@goya24/messenger";
-import { createGoya24, useGoya24 } from "./index";
+} from "@resolvena/messenger";
+import { createResolvena, ResolvenaInline, useResolvena } from "./index";
 
 function fakeMessenger() {
   const handlers = new Map<MessengerEvent, Set<(detail: unknown) => void>>();
-  const state: MessengerState = { ready: false, open: false, unread: 0 };
+  const state: MessengerState = { ready: false, open: false, unread: 0, inline: false };
   const messenger: Messenger & { emit: (event: MessengerEvent, detail?: unknown) => void } = {
     open: vi.fn(),
     close: vi.fn(),
     toggle: vi.fn(),
     identify: vi.fn(),
+    update: vi.fn(),
+    mount: vi.fn(() => {
+      state.inline = true;
+    }),
+    unmount: vi.fn(() => {
+      state.inline = false;
+    }),
     destroy: vi.fn(),
     getState: () => ({ ...state }),
     ready: Promise.resolve(),
@@ -43,13 +51,13 @@ function fakeMessenger() {
 const load = vi.fn<(options: MessengerOptions) => Messenger>();
 let messenger: ReturnType<typeof fakeMessenger>;
 
-vi.mock("@goya24/messenger", () => ({
+vi.mock("@resolvena/messenger", () => ({
   load: (options: MessengerOptions) => load(options),
 }));
 
 const Button = defineComponent({
   setup() {
-    const { open, state } = useGoya24();
+    const { open, state } = useResolvena();
     return () =>
       h("div", [
         h("button", { onClick: open }, "open"),
@@ -71,10 +79,10 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("createGoya24()", () => {
+describe("createResolvena()", () => {
   it("loads the messenger once the app is mounted, with the options given", () => {
     const wrapper = mount(Button, {
-      global: { plugins: [createGoya24({ key: "d24_pk_abc", locale: "fa" })] },
+      global: { plugins: [createResolvena({ key: "d24_pk_abc", locale: "fa" })] },
     });
     expect(load).toHaveBeenCalledOnce();
     expect(load).toHaveBeenCalledWith({ key: "d24_pk_abc", locale: "fa" });
@@ -82,9 +90,17 @@ describe("createGoya24()", () => {
     expect(messenger.destroy).toHaveBeenCalledOnce();
   });
 
+  it("carries launcher: false through to the messenger", () => {
+    const wrapper = mount(Button, {
+      global: { plugins: [createResolvena({ key: "d24_pk_abc", launcher: false })] },
+    });
+    expect(load).toHaveBeenCalledWith({ key: "d24_pk_abc", launcher: false });
+    wrapper.unmount();
+  });
+
   it("mirrors the state reactively and controls the messenger", async () => {
     const wrapper = mount(Button, {
-      global: { plugins: [createGoya24({ key: "d24_pk_abc" })] },
+      global: { plugins: [createResolvena({ key: "d24_pk_abc" })] },
     });
     expect(wrapper.find("output").text()).toBe("booting shut 0");
 
@@ -100,22 +116,24 @@ describe("createGoya24()", () => {
     expect(wrapper.find("output").text()).toBe("ready open 0");
   });
 
-  it("exposes the handle as $goya24 too", () => {
+  it("exposes the handle as $resolvena too", () => {
     const Legacy = defineComponent({
       render() {
-        return h("button", { onClick: () => this.$goya24.toggle() }, "toggle");
+        return h("button", { onClick: () => this.$resolvena.toggle() }, "toggle");
       },
     });
-    const wrapper = mount(Legacy, { global: { plugins: [createGoya24({ key: "d24_pk_abc" })] } });
+    const wrapper = mount(Legacy, {
+      global: { plugins: [createResolvena({ key: "d24_pk_abc" })] },
+    });
     wrapper.find("button").trigger("click");
     expect(messenger.toggle).toHaveBeenCalledOnce();
   });
 });
 
-describe("useGoya24()", () => {
+describe("useResolvena()", () => {
   it("throws without the plugin, with a sentence that says what to do", () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
-    expect(() => mount(Button)).toThrow(/app\.use\(createGoya24/);
+    expect(() => mount(Button)).toThrow(/app\.use\(createResolvena/);
   });
 });
 
@@ -123,19 +141,172 @@ describe("the handle", () => {
   it("passes close() and identify() through, and is inert after destroy()", () => {
     const Controls = defineComponent({
       setup() {
-        const goya = useGoya24();
-        goya.identify({ email: "s@example.com" });
-        goya.close();
+        const resolvena = useResolvena();
+        resolvena.identify({ email: "s@example.com" });
+        resolvena.close();
         return () => h("span");
       },
     });
-    const wrapper = mount(Controls, { global: { plugins: [createGoya24({ key: "d24_pk_abc" })] } });
+    const wrapper = mount(Controls, {
+      global: { plugins: [createResolvena({ key: "d24_pk_abc" })] },
+    });
     expect(messenger.identify).toHaveBeenCalledWith({ email: "s@example.com" });
     expect(messenger.close).toHaveBeenCalledOnce();
 
-    wrapper.vm.$goya24.destroy();
-    wrapper.vm.$goya24.open();
+    wrapper.vm.$resolvena.destroy();
+    wrapper.vm.$resolvena.open();
+    wrapper.vm.$resolvena.update({ launcher: true });
     expect(messenger.open).not.toHaveBeenCalled();
-    expect(wrapper.vm.$goya24.state.value).toEqual({ ready: false, open: false, unread: 0 });
+    expect(messenger.update).not.toHaveBeenCalled();
+    expect(wrapper.vm.$resolvena.state.value).toEqual({
+      ready: false,
+      open: false,
+      unread: 0,
+      inline: false,
+    });
+  });
+
+  it("update() moves the messenger already there, including from a setup() before mount", () => {
+    // A route that wants our bubble gone asks while it is being set up —
+    // before the app has mounted and the messenger exists. Kept, then sent.
+    const AppPage = defineComponent({
+      setup() {
+        const resolvena = useResolvena();
+        resolvena.update({ launcher: false, alignment: "left" });
+        return () => h("button", { onClick: () => resolvena.update({ launcher: null }) }, "home");
+      },
+    });
+    const wrapper = mount(AppPage, {
+      global: { plugins: [createResolvena({ key: "d24_pk_abc" })] },
+    });
+    expect(load).toHaveBeenCalledOnce();
+    expect(messenger.update).toHaveBeenCalledWith({ launcher: false, alignment: "left" });
+
+    wrapper.find("button").trigger("click");
+    expect(messenger.update).toHaveBeenLastCalledWith({ launcher: null });
+    expect(load).toHaveBeenCalledOnce();
+    wrapper.unmount();
+  });
+});
+
+describe("<ResolvenaInline />", () => {
+  const withPlugin = { global: { plugins: [createResolvena({ key: "d24_pk_abc" })] } };
+
+  it("asks for the block before the messenger is loaded, and it gets it once it is", () => {
+    // The component's onMounted runs inside app.mount(), before the plugin
+    // has loaded anything: the call is kept, then sent.
+    const wrapper = mount(ResolvenaInline, { ...withPlugin, props: { look: { radius: 16 } } });
+    expect(load).toHaveBeenCalledOnce();
+    expect(messenger.mount).toHaveBeenCalledOnce();
+    expect(messenger.mount).toHaveBeenCalledWith(wrapper.element, { radius: 16 });
+    expect(load.mock.invocationCallOrder[0]).toBeLessThan(
+      messenger.mount.mock.invocationCallOrder[0]!,
+    );
+    expect(wrapper.vm.$resolvena.state.value.inline).toBe(true);
+    wrapper.unmount();
+  });
+
+  it("renders a div of 600px unless told otherwise, with the page's class and style", () => {
+    const sized = mount(ResolvenaInline, { ...withPlugin, attrs: { class: "faq-chat" } });
+    expect(sized.element.tagName).toBe("DIV");
+    expect(sized.classes()).toContain("faq-chat");
+    expect((sized.element as HTMLElement).style.height).toBe("600px");
+    sized.unmount();
+
+    const own = mount(ResolvenaInline, { ...withPlugin, attrs: { style: "height: 70vh" } });
+    expect((own.element as HTMLElement).style.height).toBe("70vh");
+    own.unmount();
+
+    const css = mount(ResolvenaInline, { ...withPlugin, props: { height: null } });
+    expect((css.element as HTMLElement).style.height).toBe("");
+    css.unmount();
+
+    const rem = mount(ResolvenaInline, { ...withPlugin, props: { height: "40rem" } });
+    expect((rem.element as HTMLElement).style.height).toBe("40rem");
+    rem.unmount();
+  });
+
+  it("re-mounts the same element when the look changes, and not for an equal new object", async () => {
+    const wrapper = mount(ResolvenaInline, {
+      ...withPlugin,
+      props: { look: { font: "lalezar", header: ["#123", "#456"] } },
+    });
+    await wrapper.setProps({ look: { font: "lalezar", header: ["#123", "#456"] } });
+    expect(messenger.mount).toHaveBeenCalledOnce();
+
+    await wrapper.setProps({ look: { font: "default" } });
+    expect(messenger.mount).toHaveBeenCalledTimes(2);
+    expect(messenger.mount).toHaveBeenLastCalledWith(wrapper.element, { font: "default" });
+    expect(messenger.unmount).not.toHaveBeenCalled();
+    expect(load).toHaveBeenCalledOnce();
+    wrapper.unmount();
+  });
+
+  it("calls unmount() when it goes, and the messenger stays loaded", async () => {
+    const show = ref(true);
+    const Page = defineComponent({
+      setup: () => () => h("main", show.value ? [h(ResolvenaInline)] : []),
+    });
+    const wrapper = mount(Page, withPlugin);
+    show.value = false;
+    await nextTick();
+    expect(messenger.unmount).toHaveBeenCalledOnce();
+    expect(messenger.unmount).toHaveBeenCalledWith();
+    expect(messenger.destroy).not.toHaveBeenCalled();
+    expect(wrapper.vm.$resolvena.state.value.inline).toBe(false);
+    wrapper.unmount();
+  });
+
+  it("a second block takes over, and the first going does not take it back", async () => {
+    const first = ref(true);
+    const Page = defineComponent({
+      setup: () => () =>
+        h("main", [
+          first.value ? h(ResolvenaInline, { id: "first" }) : null,
+          h(ResolvenaInline, { id: "second" }),
+        ]),
+    });
+    const wrapper = mount(Page, withPlugin);
+    expect(messenger.mount).toHaveBeenLastCalledWith(wrapper.find("#second").element, undefined);
+    first.value = false;
+    await nextTick();
+    expect(messenger.unmount).not.toHaveBeenCalled();
+    wrapper.unmount();
+  });
+
+  it("renders on the server as a sized div, and loads and mounts nothing there", async () => {
+    const app = createSSRApp(ResolvenaInline, { class: "chat" });
+    app.use(createResolvena({ key: "d24_pk_abc" }));
+    await expect(renderToString(app)).resolves.toBe(
+      '<div style="height:600px;" class="chat"></div>',
+    );
+    expect(load).not.toHaveBeenCalled();
+    expect(messenger.mount).not.toHaveBeenCalled();
+  });
+});
+
+describe("the handle's mount() and unmount()", () => {
+  it("put the messenger in an element of the page's own, and give it back", () => {
+    const Faq = defineComponent({
+      setup() {
+        const resolvena = useResolvena();
+        return () =>
+          h("div", [
+            h("button", {
+              id: "here",
+              onClick: () => resolvena.mount("#faq-chat", { voice: false }),
+            }),
+            h("button", { id: "done", onClick: resolvena.unmount }),
+          ]);
+      },
+    });
+    const wrapper = mount(Faq, {
+      global: { plugins: [createResolvena({ key: "d24_pk_abc" })] },
+    });
+    wrapper.find("#here").trigger("click");
+    expect(messenger.mount).toHaveBeenCalledWith("#faq-chat", { voice: false });
+    wrapper.find("#done").trigger("click");
+    expect(messenger.unmount).toHaveBeenCalledWith();
+    wrapper.unmount();
   });
 });

@@ -6,9 +6,18 @@ import {
   useMemo,
   useRef,
   useState,
+  type HTMLAttributes,
   type ReactNode,
 } from "react";
-import { load, type Messenger, type MessengerOptions, type User } from "@goya24/messenger";
+import {
+  load,
+  type Messenger,
+  type MessengerLook,
+  type MessengerOptions,
+  type MountTarget,
+  type UpdateOptions,
+  type User,
+} from "@resolvena/messenger";
 
 export type {
   Alignment,
@@ -16,13 +25,16 @@ export type {
   Messenger,
   MessengerEvent,
   MessengerEvents,
+  MessengerLook,
   MessengerOptions,
   MessengerState,
+  MountTarget,
   Theme,
+  UpdateOptions,
   User,
-} from "@goya24/messenger";
+} from "@resolvena/messenger";
 
-export interface Goya24Props extends Omit<MessengerOptions, "key"> {
+export interface ResolvenaProps extends Omit<MessengerOptions, "key"> {
   /** The workspace's public key, from Settings → Install. */
   workspaceKey: string;
   onReady?: () => void;
@@ -33,12 +45,27 @@ export interface Goya24Props extends Omit<MessengerOptions, "key"> {
   onError?: (reason: string) => void;
 }
 
-export interface Goya24Handle {
+export interface ResolvenaHandle {
   open: () => void;
   close: () => void;
   toggle: () => void;
   /** Tell the messenger who is signed in. Prefer the `user` prop for a proven identity. */
   identify: (user: User) => void;
+  /**
+   * Move the messenger, or take our launcher away and bring it back, without
+   * reloading it — from a page deep under the provider that wants the bubble
+   * gone while it is on screen. The `launcher`, `alignment` and `padding`
+   * props do the same from where the messenger is mounted.
+   */
+  update: (options: UpdateOptions) => void;
+  /**
+   * Put the messenger in a block of the page — an element, or a selector —
+   * with an optional look for it. `<ResolvenaInline>` does this for you; this
+   * is for an element you render yourself. Safe before the messenger loads.
+   */
+  mount: (target: MountTarget, look?: MessengerLook) => void;
+  /** Give the block back: the messenger returns to a `data-resolvena-inline` block, else its corner. */
+  unmount: () => void;
   /** Whether the messenger has booted. */
   ready: boolean;
   isOpen: boolean;
@@ -46,13 +73,35 @@ export interface Goya24Handle {
   unreadCount: number;
 }
 
-const Goya24Context = createContext<Goya24Handle | null>(null);
+const ResolvenaContext = createContext<ResolvenaHandle | null>(null);
+
+/*
+ * The block the page asked for, kept at module level because the page has
+ * one messenger and so one block. React runs a child's effects before its
+ * parent's, so a <ResolvenaInline> under the provider asks for the block
+ * before the provider has loaded anything; and a new key reloads the
+ * messenger, which forgets where it was. The claim survives both: it is
+ * applied to whichever messenger is live, now or when one loads.
+ */
+let claim: { target: MountTarget; look: MessengerLook | undefined } | null = null;
+/** The messenger a <Resolvena> or <ResolvenaProvider> has loaded, while it is mounted. */
+let live: Messenger | null = null;
+
+function mountBlock(target: MountTarget, look?: MessengerLook): void {
+  claim = { target, look };
+  live?.mount(target, look);
+}
+
+function unmountBlock(): void {
+  claim = null;
+  live?.unmount();
+}
 
 /**
  * Everything that mounts the messenger and mirrors its state into React,
  * shared by the component and the provider.
  */
-function useMessenger(props: Goya24Props): Goya24Handle {
+function useMessenger(props: ResolvenaProps): ResolvenaHandle {
   const {
     workspaceKey,
     origin,
@@ -60,6 +109,7 @@ function useMessenger(props: Goya24Props): Goya24Handle {
     theme,
     alignment,
     padding,
+    launcher,
     user,
     onReady,
     onOpen,
@@ -78,28 +128,43 @@ function useMessenger(props: Goya24Props): Goya24Handle {
   const callbacks = useRef({ onReady, onOpen, onClose, onUnread, onError });
   callbacks.current = { onReady, onOpen, onClose, onUnread, onError };
 
-  // Options that are part of the boot URL and the tag. Changing them means
-  // a different messenger, so they are the effect's dependencies; the user
-  // is handled separately below, because it can change without a reload.
+  // Options that are part of the boot URL. Changing them means a different
+  // messenger, so they are the effect's dependencies. Where it sits and
+  // whether our launcher is drawn are not: a route that wants the bubble
+  // gone, or a page that wants it on the other side, gets `update()` below
+  // rather than a reload that would drop an open conversation. They are
+  // read through a ref when the messenger mounts, and the user is handled
+  // separately below for the same reason.
   const paddingX = padding?.x;
   const paddingY = padding?.y;
+  const layout = { launcher, alignment, paddingX, paddingY };
+  const latestLayout = useRef(layout);
+  latestLayout.current = layout;
+  // What the messenger on the page was last given, so a render only sends
+  // what changed since.
+  const appliedLayout = useRef<typeof layout | null>(null);
   const initialUser = useRef(user);
 
   useEffect(() => {
+    const now = latestLayout.current;
     const options: MessengerOptions = { key: workspaceKey };
     if (origin) options.origin = origin;
     if (locale) options.locale = locale;
     if (theme) options.theme = theme;
-    if (alignment) options.alignment = alignment;
-    if (paddingX !== undefined || paddingY !== undefined) {
+    if (now.alignment) options.alignment = now.alignment;
+    if (now.launcher === false) options.launcher = false;
+    if (now.paddingX !== undefined || now.paddingY !== undefined) {
       options.padding = {};
-      if (paddingX !== undefined) options.padding.x = paddingX;
-      if (paddingY !== undefined) options.padding.y = paddingY;
+      if (now.paddingX !== undefined) options.padding.x = now.paddingX;
+      if (now.paddingY !== undefined) options.padding.y = now.paddingY;
     }
     if (initialUser.current) options.user = initialUser.current;
 
     const instance = load(options);
     messenger.current = instance;
+    live = instance;
+    if (claim) instance.mount(claim.target, claim.look);
+    appliedLayout.current = now;
     const known = instance.getState();
     setReady(known.ready);
     setOpen(known.open);
@@ -131,9 +196,27 @@ function useMessenger(props: Goya24Props): Goya24Handle {
     return () => {
       for (const off of offs) off();
       instance.destroy();
+      if (live === instance) live = null;
       messenger.current = null;
+      appliedLayout.current = null;
     };
-  }, [workspaceKey, origin, locale, theme, alignment, paddingX, paddingY]);
+  }, [workspaceKey, origin, locale, theme]);
+
+  // A prop that went away is sent as null: the workspace's own setting, or
+  // the default, takes over again — the same as never having passed it.
+  useEffect(() => {
+    const instance = messenger.current;
+    const last = appliedLayout.current;
+    if (!instance || !last) return;
+    const changes: UpdateOptions = {};
+    if (launcher !== last.launcher) changes.launcher = launcher ?? null;
+    if (alignment !== last.alignment) changes.alignment = alignment ?? null;
+    if (paddingX !== last.paddingX || paddingY !== last.paddingY) {
+      changes.padding = { x: paddingX ?? null, y: paddingY ?? null };
+    }
+    appliedLayout.current = { launcher, alignment, paddingX, paddingY };
+    if (Object.keys(changes).length) instance.update(changes);
+  }, [launcher, alignment, paddingX, paddingY]);
 
   // A user who signs in after the messenger mounted is told about as a
   // claim. A proven identity (id + hash) has to be there at mount, because
@@ -150,46 +233,117 @@ function useMessenger(props: Goya24Props): Goya24Handle {
   const close = useCallback(() => messenger.current?.close(), []);
   const toggle = useCallback(() => messenger.current?.toggle(), []);
   const identify = useCallback((who: User) => messenger.current?.identify(who), []);
+  const update = useCallback((options: UpdateOptions) => messenger.current?.update(options), []);
 
   return useMemo(
-    () => ({ open, close, toggle, identify, ready, isOpen, unreadCount }),
-    [open, close, toggle, identify, ready, isOpen, unreadCount],
+    () => ({
+      open,
+      close,
+      toggle,
+      identify,
+      update,
+      mount: mountBlock,
+      unmount: unmountBlock,
+      ready,
+      isOpen,
+      unreadCount,
+    }),
+    [open, close, toggle, identify, update, ready, isOpen, unreadCount],
   );
 }
 
 /**
- * Mounts the goya24 messenger for as long as it is rendered. Renders nothing
+ * Mounts the resolvena messenger for as long as it is rendered. Renders nothing
  * itself; the messenger lives in its own frame in the corner of the page.
  *
  * Put it once, in your root layout. To control it from your own buttons,
- * use `Goya24Provider` and `useGoya24()` instead.
+ * use `ResolvenaProvider` and `useResolvena()` instead.
  */
-export function Goya24(props: Goya24Props): null {
+export function Resolvena(props: ResolvenaProps): null {
   useMessenger(props);
   return null;
 }
 
 /**
- * The same as `<Goya24 />`, plus a context so any component underneath can
- * call `useGoya24()` to open the panel or read the unread count.
+ * The same as `<Resolvena />`, plus a context so any component underneath can
+ * call `useResolvena()` to open the panel or read the unread count.
  */
-export function Goya24Provider({ children, ...props }: Goya24Props & { children?: ReactNode }) {
+export function ResolvenaProvider({
+  children,
+  ...props
+}: ResolvenaProps & { children?: ReactNode }) {
   const handle = useMessenger(props);
-  return <Goya24Context.Provider value={handle}>{children}</Goya24Context.Provider>;
+  return <ResolvenaContext.Provider value={handle}>{children}</ResolvenaContext.Provider>;
+}
+
+export interface ResolvenaInlineProps extends Omit<HTMLAttributes<HTMLDivElement>, "children"> {
+  /**
+   * How the messenger looks in this block. Compared by value, so an object
+   * written inline does not resend it on every render; a change restyles
+   * the messenger where it is, without reloading it.
+   */
+  look?: MessengerLook;
+  /**
+   * The block's height until your own CSS says otherwise, so the page does
+   * not jump when the messenger arrives. A number is px. Ignored when
+   * `style.height` is given; `null` leaves the height to your stylesheet
+   * (a `className` that sets one).
+   * @default 600
+   */
+  height?: number | string | null;
 }
 
 /**
- * Control the messenger from anywhere under a `Goya24Provider`.
+ * The messenger in a block of your page, rather than in its corner: open,
+ * filling the block, with no bubble and nothing to close it down to.
+ * Renders a `<div>` and hands it to the messenger once it is in the page.
+ * Needs a `<Resolvena>` or `<ResolvenaProvider>` somewhere in the app, which loads
+ * the messenger; the block works whichever renders first.
+ *
+ * A page has one messenger, so one block: the last one rendered takes it,
+ * and when it goes the messenger returns to a `data-resolvena-inline` element
+ * if the page has one, else to its corner.
  *
  * ```tsx
- * const { open, unreadCount } = useGoya24();
+ * <ResolvenaInline look={{ radius: 16, accent: "#7a4a2a", font: "lalezar" }} />
+ * ```
+ */
+export function ResolvenaInline({ look, height = 600, style, ...rest }: ResolvenaInlineProps) {
+  const block = useRef<HTMLDivElement>(null);
+  const latestLook = useRef(look);
+  latestLook.current = look;
+  const lookKey = JSON.stringify(look ?? null);
+
+  // Declared before the effect that mounts, so React's development double
+  // run (mount, unmount, mount) ends mounted.
+  useEffect(() => {
+    const element = block.current;
+    return () => {
+      // Only our own claim: a block rendered after this one has taken over.
+      if (element && claim?.target === element) unmountBlock();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (block.current) mountBlock(block.current, latestLook.current);
+  }, [lookKey]);
+
+  const sized = height === null || style?.height !== undefined ? style : { height, ...style };
+  return <div ref={block} style={sized} {...rest} />;
+}
+
+/**
+ * Control the messenger from anywhere under a `ResolvenaProvider`.
+ *
+ * ```tsx
+ * const { open, unreadCount } = useResolvena();
  * <button onClick={open}>پشتیبانی {unreadCount > 0 && `(${unreadCount})`}</button>
  * ```
  */
-export function useGoya24(): Goya24Handle {
-  const handle = useContext(Goya24Context);
+export function useResolvena(): ResolvenaHandle {
+  const handle = useContext(ResolvenaContext);
   if (!handle) {
-    throw new Error("useGoya24() must be used under a <Goya24Provider>.");
+    throw new Error("useResolvena() must be used under a <ResolvenaProvider>.");
   }
   return handle;
 }

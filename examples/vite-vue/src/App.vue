@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { useGoya24 } from "@goya24/vue";
+import { useResolvena } from "@resolvena/vue";
 
-const { toggle, state } = useGoya24();
+const { toggle, state } = useResolvena();
 </script>
 
 <template>
