@@ -36,7 +36,7 @@ export interface MessengerOptions {
   /** The workspace's public key, from Settings → Install. Looks like `d24_pk_…`. */
   key: string;
   /**
-   * Where the messenger is served from. Defaults to `https://goya24.com`;
+   * Where the messenger is served from. Defaults to `https://resolvena.com`;
    * a self-hosted deployment passes its own address.
    */
   origin?: string;
@@ -96,49 +96,49 @@ export interface UpdateOptions {
  * parse or a picture that is not https is dropped, never drawn. Strings
  * are cut at 300 characters (`avatar` at 20,000).
  *
- * The same look can be written on the element as `data-goya24-*`
+ * The same look can be written on the element as `data-resolvena-*`
  * attributes; where both say something, this object wins.
  */
 export interface MessengerLook {
-  /** The card's corners in px, rounded and held to 0–28. `data-goya24-radius`. */
+  /** The card's corners in px, rounded and held to 0–28. `data-resolvena-radius`. */
   radius?: number;
-  /** `false` hides the suggested next questions under the agent's answers. `data-goya24-follow-ups="none"`. */
+  /** `false` hides the suggested next questions under the agent's answers. `data-resolvena-follow-ups="none"`. */
   followUps?: false;
-  /** The brand colour — the visitor's bubbles, the send button. Any CSS colour. `data-goya24-accent`. */
+  /** The brand colour — the visitor's bubbles, the send button. Any CSS colour. `data-resolvena-accent`. */
   accent?: string;
-  /** The header: one CSS colour, or two for a gradient from the start side. `data-goya24-header`. */
+  /** The header: one CSS colour, or two for a gradient from the start side. `data-resolvena-header`. */
   header?: string | [string, string];
-  /** Behind the conversation. A CSS colour. `data-goya24-background`. */
+  /** Behind the conversation. A CSS colour. `data-resolvena-background`. */
   background?: string;
-  /** The header's name, in place of the agent's. `data-goya24-title`. */
+  /** The header's name, in place of the agent's. `data-resolvena-title`. */
   title?: string;
-  /** The line under the title, while nobody is typing. `data-goya24-subtitle`. */
+  /** The line under the title, while nobody is typing. `data-resolvena-subtitle`. */
   subtitle?: string;
-  /** The header's picture: an `https://` URL or a `data:image/…` URL. `data-goya24-avatar`. */
+  /** The header's picture: an `https://` URL or a `data:image/…` URL. `data-resolvena-avatar`. */
   avatar?: string;
-  /** The first words, in place of the workspace's greeting. `data-goya24-greeting`. */
+  /** The first words, in place of the workspace's greeting. `data-resolvena-greeting`. */
   greeting?: string;
-  /** `"bubble"`: the greeting as the agent's first message rather than a heading. `data-goya24-greeting-style`. */
+  /** `"bubble"`: the greeting as the agent's first message rather than a heading. `data-resolvena-greeting-style`. */
   greetingStyle?: "bubble";
-  /** `"chips"`: the starting questions as short chips. `data-goya24-suggestion-style`. */
+  /** `"chips"`: the starting questions as short chips. `data-resolvena-suggestion-style`. */
   suggestionStyle?: "chips";
   /**
    * A button in the header that starts a new conversation: its label, or
-   * `true` for the default label. `data-goya24-restart`.
+   * `true` for the default label. `data-resolvena-restart`.
    */
   restart?: string | true;
-  /** The composer's placeholder. `data-goya24-placeholder`. */
+  /** The composer's placeholder. `data-resolvena-placeholder`. */
   placeholder?: string;
-  /** `"label"`: a send button that says so, beside the box, instead of an arrow in it. `data-goya24-send`. */
+  /** `"label"`: a send button that says so, beside the box, instead of an arrow in it. `data-resolvena-send`. */
   send?: "label";
-  /** `false`: no paperclip. `data-goya24-attachments="none"`. */
+  /** `false`: no paperclip. `data-resolvena-attachments="none"`. */
   attachments?: false;
-  /** `false`: no microphone. `data-goya24-voice="none"`. */
+  /** `false`: no microphone. `data-resolvena-voice="none"`. */
   voice?: false;
   /**
    * A font from the workspace's library, by its slug — shown under the font
    * picker in Settings → Messenger → Font (`"lalezar"`, say) — or
-   * `"default"` for the messenger's own built-in font. `data-goya24-font`.
+   * `"default"` for the messenger's own built-in font. `data-resolvena-font`.
    */
   font?: string;
 }
@@ -153,7 +153,7 @@ export interface MessengerState {
   open: boolean;
   /** Replies that arrived while the panel was shut. Resets to 0 on open. */
   unread: number;
-  /** The messenger sits in a block of the page (`mount()` or `data-goya24-inline`), not in its corner. */
+  /** The messenger sits in a block of the page (`mount()` or `data-resolvena-inline`), not in its corner. */
   inline: boolean;
 }
 
@@ -195,14 +195,14 @@ export interface Messenger {
    *
    * A page has one frame, so one block: mounting another element moves the
    * messenger there. An element given here wins over any marked
-   * `data-goya24-inline`. Moving the frame may reload it (not where the
+   * `data-resolvena-inline`. Moving the frame may reload it (not where the
    * browser has `Element.moveBefore`) — the same visitor and conversations,
    * and a fresh `ready`. Safe to call before the messenger is ready.
    */
   mount(target: MountTarget, look?: MessengerLook): void;
   /**
    * Take the messenger out of the block `mount()` put it in. It goes to the
-   * first `[data-goya24-inline]` element on the page if there is one, else
+   * first `[data-resolvena-inline]` element on the page if there is one, else
    * back to its corner. An element that leaves the page gives the frame back
    * on its own; call this anyway when your component goes, so the next page
    * does not keep the claim.
@@ -223,7 +223,7 @@ export interface Messenger {
 }
 
 /**
- * What the loader script installs on `window`. Its names predate the goya24
+ * What the loader script installs on `window`. Its names predate the resolvena
  * brand and are a contract with every site that already embeds the script;
  * this package is a typed wrapper over exactly this surface.
  * @internal

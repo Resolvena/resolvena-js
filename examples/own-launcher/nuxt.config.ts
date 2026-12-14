@@ -1,7 +1,7 @@
 export default defineNuxtConfig({
-  modules: ["@goya24/nuxt"],
-  goya24: {
-    // The key comes from NUXT_PUBLIC_GOYA24_KEY in the environment.
+  modules: ["@resolvena/nuxt"],
+  resolvena: {
+    // The key comes from NUXT_PUBLIC_RESOLVENA_KEY in the environment.
     locale: "fa",
     // No bubble of ours: this site draws its own, and opens the panel with
     // open(). Nothing is placed in the corner and, while the messenger is

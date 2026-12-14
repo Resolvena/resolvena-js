@@ -1,13 +1,18 @@
-// Publishes every package a second time under another npm scope, so that the
-// same release is installable as @goya24/* and as @resolvena/*.
+// Publishes every package a second time under the brand the SDK had before
+// Resolvena, so that sites on the old packages keep getting every release
+// with the names they already use.
 //
 // For each package in packages/*, at the version in its package.json:
-//   - skip it unless FROM_SCOPE/<name>@<version> is already on npm (the
+//   - skip it unless @resolvena/<name>@<version> is already on npm (the
 //     changesets publish went out, or this version was published earlier);
-//   - skip it if TO_SCOPE/<name>@<version> is already on npm;
+//   - skip it if the old-brand <name>@<version> is already on npm;
 //   - otherwise `pnpm pack` it (which turns workspace:^ into real ranges),
-//     rewrite FROM_SCOPE/ to TO_SCOPE/ in its package.json, built files and
-//     README, and `npm publish` the result.
+//     rewrite the brand in its package.json, built files and README (package
+//     scope, component and hook names, config keys, environment variables,
+//     default origin), and `npm publish` the result.
+//
+// The link to this repository is left as it is: npm provenance checks that
+// repository.url names the repository the build ran in.
 //
 // It only ever publishes versions the source scope already has, and never one
 // twice, so it is safe to run after every release and fills in any version a
@@ -21,15 +26,18 @@ import { mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from 
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
-const FROM_SCOPE = "@goya24";
-const TO_SCOPE = "@resolvena";
+// The old brand is the one word this repository keeps, here and only here.
+const OLD = { lower: "goya24", title: "Goya24", upper: "GOYA24" };
+const NEW = { lower: "resolvena", title: "Resolvena", upper: "RESOLVENA" };
+const FROM_SCOPE = `@${NEW.lower}`;
+const REPOSITORY = "github.com/Resolvena/resolvena-js";
 const DRY_RUN = process.argv.includes("--dry-run");
 
 const root = resolve(import.meta.dirname, "..");
 const packagesDir = join(root, "packages");
 
 // Files whose text is rewritten. Everything else in the tarball is copied as is.
-const TEXT_FILE = /\.(c|m)?js$|\.d\.(c|m)?ts$|\.(c|m)?ts$|\.map$|\.json$|\.md$|\.vue$/;
+const TEXT_FILE = /\.(c|m)?js$|\.d\.(c|m)?ts$|\.(c|m)?ts$|\.map$|\.json$|\.md$|\.vue$|LICENSE$/;
 
 const run = (cmd, args, opts = {}) =>
   execFileSync(cmd, args, { encoding: "utf8", stdio: ["ignore", "pipe", "inherit"], ...opts });
@@ -53,7 +61,14 @@ function walk(dir) {
   });
 }
 
-const rename = (text) => text.replaceAll(`${FROM_SCOPE}/`, `${TO_SCOPE}/`);
+const KEEP = "\u0000repository\u0000";
+const rename = (text) =>
+  text
+    .replaceAll(REPOSITORY, KEEP)
+    .replaceAll(NEW.title, OLD.title)
+    .replaceAll(NEW.upper, OLD.upper)
+    .replaceAll(NEW.lower, OLD.lower)
+    .replaceAll(KEEP, REPOSITORY);
 
 let failed = false;
 
@@ -94,6 +109,9 @@ for (const dir of readdirSync(packagesDir)) {
 
   const packed = JSON.parse(readFileSync(join(pkgDir, "package.json"), "utf8"));
   if (packed.name !== alias) throw new Error(`${dir}: expected ${alias}, got ${packed.name}`);
+  if (!packed.repository?.url?.includes(REPOSITORY)) {
+    throw new Error(`${alias}: repository.url must stay ${REPOSITORY} for provenance`);
+  }
   for (const field of ["dependencies", "peerDependencies", "optionalDependencies"]) {
     for (const dep of Object.keys(packed[field] ?? {})) {
       if (dep.startsWith(`${FROM_SCOPE}/`))

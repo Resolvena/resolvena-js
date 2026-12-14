@@ -1,9 +1,9 @@
 // Runs the built Nuxt examples the way a site runs them: the key only in the
-// environment, as NUXT_PUBLIC_GOYA24_KEY, and the page rendered on the server
+// environment, as NUXT_PUBLIC_RESOLVENA_KEY, and the page rendered on the server
 // first. Building an example proves it compiles; only running it proves a
 // customer following the README gets a page and a key. Both failed while CI
 // only built them (2026-09-27): the variable never reached the page, and
-// every page that called useGoya24() was a 500 from the server.
+// every page that called useResolvena() was a 500 from the server.
 //
 //   pnpm examples:build && pnpm examples:smoke
 import { spawn } from "node:child_process";
@@ -32,7 +32,7 @@ for (const [index, example] of EXAMPLES.entries()) {
   const port = 3300 + index;
   const server = spawn(process.execPath, [".output/server/index.mjs"], {
     cwd: join(root, example),
-    env: { ...process.env, PORT: String(port), NUXT_PUBLIC_GOYA24_KEY: KEY },
+    env: { ...process.env, PORT: String(port), NUXT_PUBLIC_RESOLVENA_KEY: KEY },
     stdio: ["ignore", "ignore", "pipe"],
   });
   let errors = "";
@@ -43,7 +43,7 @@ for (const [index, example] of EXAMPLES.entries()) {
     const problems = [];
     if (response.status !== 200) problems.push(`the page answered ${response.status}, not 200`);
     if (!page.includes(KEY)) {
-      problems.push("the key from NUXT_PUBLIC_GOYA24_KEY is not in the page's runtime config");
+      problems.push("the key from NUXT_PUBLIC_RESOLVENA_KEY is not in the page's runtime config");
     }
     if (problems.length) {
       failed = true;

@@ -8,7 +8,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@goya24/messenger": "workspace:*"
+    "@resolvena/messenger": "workspace:*"
   },
   "devDependencies": {
     "typescript": "^5.7.2",

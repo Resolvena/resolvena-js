@@ -13,10 +13,10 @@ import type {
 } from "./types";
 
 /** Where the messenger is served from unless told otherwise. */
-export const DEFAULT_ORIGIN = "https://goya24.com";
+export const DEFAULT_ORIGIN = "https://resolvena.com";
 
 /** Marks the tag this package injected, so `destroy()` removes only its own. */
-const SCRIPT_ATTRIBUTE = "data-goya24-sdk";
+const SCRIPT_ATTRIBUTE = "data-resolvena-sdk";
 
 const EVENTS: readonly MessengerEvent[] = ["ready", "open", "close", "unread", "error"];
 
@@ -35,14 +35,14 @@ let current: MessengerImpl | null = null;
 export function load(options: MessengerOptions): Messenger {
   if (typeof window === "undefined" || typeof document === "undefined") {
     throw new Error(
-      "@goya24/messenger: load() needs a browser. Call it from an effect, after hydration.",
+      "@resolvena/messenger: load() needs a browser. Call it from an effect, after hydration.",
     );
   }
   const normalised = normalise(options);
   if (current && !current.destroyed) {
     if (current.options.key !== normalised.key) {
       console.warn(
-        `@goya24/messenger: load() was called again with a different key (${normalised.key}); ` +
+        `@resolvena/messenger: load() was called again with a different key (${normalised.key}); ` +
           `the messenger already on the page (${current.options.key}) is kept. ` +
           "Call destroy() first to switch workspaces.",
       );
@@ -63,18 +63,18 @@ type Normalised = MessengerOptions & { key: string; origin: string };
 
 function normalise(options: MessengerOptions): Normalised {
   if (!options || typeof options !== "object") {
-    throw new TypeError("@goya24/messenger: load() takes an options object.");
+    throw new TypeError("@resolvena/messenger: load() takes an options object.");
   }
   const key = typeof options.key === "string" ? options.key.trim() : "";
   if (!key) {
     throw new TypeError(
-      "@goya24/messenger: `key` is required — the workspace's public key from Settings → Install.",
+      "@resolvena/messenger: `key` is required — the workspace's public key from Settings → Install.",
     );
   }
   const origin = (options.origin || DEFAULT_ORIGIN).trim().replace(/\/+$/, "");
   if (!/^https?:\/\/[^/\s]+$/.test(origin)) {
     throw new TypeError(
-      `@goya24/messenger: \`origin\` must be a bare origin like https://goya24.com, got "${origin}".`,
+      `@resolvena/messenger: \`origin\` must be a bare origin like https://resolvena.com, got "${origin}".`,
     );
   }
   return { ...options, key, origin };
@@ -140,7 +140,7 @@ function layout(options: UpdateOptions): Record<string, unknown> | null {
 }
 
 function refuse(what: string, call = "update()"): void {
-  console.warn(`@goya24/messenger: ${call} left a value out — ${what}.`);
+  console.warn(`@resolvena/messenger: ${call} left a value out — ${what}.`);
 }
 
 /** What each field of a look may be, and how to say so when it is not. */
@@ -335,14 +335,14 @@ class MessengerImpl implements Messenger {
   }
 
   /**
-   * A widget.js from before `call` — a self-hosted goya24 that has not
+   * A widget.js from before `call` — a self-hosted resolvena that has not
    * caught up. Said once, rather than on every route change.
    */
   private old(call: string, outcome: string): void {
     if (this.warnedOld.has(call)) return;
     this.warnedOld.add(call);
     console.warn(
-      `@goya24/messenger: the widget.js at ${this.options.origin} has no ${call}; ${outcome}`,
+      `@resolvena/messenger: the widget.js at ${this.options.origin} has no ${call}; ${outcome}`,
     );
   }
 
@@ -363,7 +363,7 @@ class MessengerImpl implements Messenger {
   mount(target: MountTarget, look?: MessengerLook): void {
     if (!isTarget(target)) {
       console.warn(
-        "@goya24/messenger: mount() takes an element that is in the page, or a selector that finds one.",
+        "@resolvena/messenger: mount() takes an element that is in the page, or a selector that finds one.",
       );
       return;
     }

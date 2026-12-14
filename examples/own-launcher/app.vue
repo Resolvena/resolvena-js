@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { useGoya24 } from "@goya24/vue";
+import { useResolvena } from "@resolvena/vue";
 
 // `state` is reactive: `ready`, `open`, and `unread` — the last for a badge
 // on the site's own button while the panel is shut.
-const { open, close, state } = useGoya24();
+const { open, close, state } = useResolvena();
 </script>
 
 <template>

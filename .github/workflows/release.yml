@@ -17,7 +17,7 @@ jobs:
   release:
     name: Version or publish
     runs-on: ubuntu-latest
-    if: github.repository == 'Resolvena/goya24-js'
+    if: github.repository == 'Resolvena/resolvena-js'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -42,7 +42,8 @@ jobs:
           # both look like "invalid token" from the outside.
           echo "secret length: ${#NPM_TOKEN}, starts with: ${NPM_TOKEN:0:4}, whitespace inside: $([[ "$NPM_TOKEN" =~ [[:space:]] ]] && echo yes || echo no)"
           echo "token belongs to: $(npm whoami)"
-          for org in goya24 resolvena; do
+          # LEGACY_NPM_ORG: the npm org of the packages' names before Resolvena.
+          for org in resolvena "$LEGACY_NPM_ORG"; do
             echo "organization $org:"; npm org ls "$org" --json || echo "(not a member of $org, or the token cannot read it)"
           done
         env:
@@ -50,6 +51,7 @@ jobs:
           # at it; a token under any other name is invisible to npm.
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
           NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+          LEGACY_NPM_ORG: ${{ vars.LEGACY_NPM_ORG }}
 
       - name: Create the Version Packages PR, or publish
         id: changesets
@@ -70,9 +72,10 @@ jobs:
           NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
           NPM_CONFIG_PROVENANCE: "true"
 
-      - name: Publish the same versions as @resolvena/*
-        # Every @goya24/* version on npm is also published as @resolvena/*,
-        # built from the same commit. Runs after every push to main, not only
+      - name: Publish the same versions under the old package names
+        # Every @resolvena/* version on npm is also published under the names
+        # the SDK had before Resolvena (see scripts/publish-alias.mjs), built
+        # from the same commit. Runs after every push to main, not only
         # after a publish: it skips what is already there and fills in any
         # version an earlier run left out.
         if: steps.changesets.outputs.hasChangesets == 'false'

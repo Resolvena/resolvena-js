@@ -1,13 +1,13 @@
-# @goya24/messenger
+# @resolvena/messenger
 
-Load and control the [goya24](https://goya24.com) support messenger from any page. Framework-free, ~2.3 kB, TypeScript.
+Load and control the [resolvena](https://resolvena.com) support messenger from any page. Framework-free, ~2.3 kB, TypeScript.
 
 ```sh
-npm i @goya24/messenger
+npm i @resolvena/messenger
 ```
 
 ```ts
-import { load } from "@goya24/messenger";
+import { load } from "@resolvena/messenger";
 
 const messenger = load({ key: "d24_pk_…", locale: "fa" });
 
@@ -41,32 +41,32 @@ messenger.unmount();
 
 `mount(target, look?)` takes an element that is in the page or a CSS selector; anything else is refused with a warning. A block under 240px tall (a plain `div`) gets a frame of at least 600px, so give yours a height. `unmount()` takes no arguments. Both are queued until the loader script has run, like every other call. An element that leaves the page gives the frame back by itself; call `unmount()` anyway when yours goes. While it is in a block, `close()` and `toggle()` do nothing and `getState().inline` is `true`. Moving the frame can reload it where the browser has no `Element.moveBefore` (Chrome 133+ has it): the same visitor in the same conversations; the SDK's `ready` does not fire again.
 
-**One block per page.** A page has one messenger — one visitor, one connection — so one block. The last `mount()` wins; two blocks at once are not supported. An element given to `mount()` wins over any element marked `data-goya24-inline`; when it is given back, the messenger goes to the first such element, else to its corner.
+**One block per page.** A page has one messenger — one visitor, one connection — so one block. The last `mount()` wins; two blocks at once are not supported. An element given to `mount()` wins over any element marked `data-resolvena-inline`; when it is given back, the messenger goes to the first such element, else to its corner.
 
-The look — every field optional, and the same as the `data-goya24-*` attributes on a marked element, which the object wins over:
+The look — every field optional, and the same as the `data-resolvena-*` attributes on a marked element, which the object wins over:
 
-| Field             | Value                             | What it changes                                                                                                                                                                                  | On the element                               |
-| ----------------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------- |
-| `radius`          | number, 0–28                      | The card's corners, in px (rounded and held to 0–28).                                                                                                                                            | `data-goya24-radius="16"`                    |
-| `followUps`       | `false`                           | Hides the suggested next questions under the agent's answers.                                                                                                                                    | `data-goya24-follow-ups="none"`              |
-| `accent`          | CSS colour                        | The brand colour: the visitor's bubbles, the send button.                                                                                                                                        | `data-goya24-accent`                         |
-| `header`          | CSS colour, or `[colour, colour]` | The header: one colour, or two for a gradient from the start side.                                                                                                                               | `data-goya24-header="#1f2a44, #4a2c1a"`      |
-| `background`      | CSS colour                        | Behind the conversation.                                                                                                                                                                         | `data-goya24-background`                     |
-| `title`           | string                            | The header's name, in place of the agent's.                                                                                                                                                      | `data-goya24-title`                          |
-| `subtitle`        | string                            | The line under the title, while nobody is typing.                                                                                                                                                | `data-goya24-subtitle`                       |
-| `avatar`          | `https://…` or `data:image/…` URL | The header's picture.                                                                                                                                                                            | `data-goya24-avatar`                         |
-| `greeting`        | string                            | The first words, in place of the workspace's greeting.                                                                                                                                           | `data-goya24-greeting`                       |
-| `greetingStyle`   | `"bubble"`                        | The greeting as the agent's first message rather than a heading.                                                                                                                                 | `data-goya24-greeting-style="bubble"`        |
-| `suggestionStyle` | `"chips"`                         | The starting questions as short chips.                                                                                                                                                           | `data-goya24-suggestion-style="chips"`       |
-| `restart`         | string, or `true`                 | A button in the header that starts a new conversation: its label, or `true` for the default label.                                                                                               | `data-goya24-restart` (empty: default label) |
-| `placeholder`     | string                            | The composer's placeholder.                                                                                                                                                                      | `data-goya24-placeholder`                    |
-| `send`            | `"label"`                         | A send button that says so, beside the box, instead of an arrow in it.                                                                                                                           | `data-goya24-send="label"`                   |
-| `attachments`     | `false`                           | No paperclip.                                                                                                                                                                                    | `data-goya24-attachments="none"`             |
-| `voice`           | `false`                           | No microphone.                                                                                                                                                                                   | `data-goya24-voice="none"`                   |
-| `font`            | font slug, or `"default"`         | A font from your workspace's library, by the slug shown under the font picker in _Settings → Messenger → Font_ — `font: "lalezar"`, say. `font: "default"` is the messenger's own built-in font. | `data-goya24-font="lalezar"`                 |
+| Field             | Value                             | What it changes                                                                                                                                                                                  | On the element                                  |
+| ----------------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------- |
+| `radius`          | number, 0–28                      | The card's corners, in px (rounded and held to 0–28).                                                                                                                                            | `data-resolvena-radius="16"`                    |
+| `followUps`       | `false`                           | Hides the suggested next questions under the agent's answers.                                                                                                                                    | `data-resolvena-follow-ups="none"`              |
+| `accent`          | CSS colour                        | The brand colour: the visitor's bubbles, the send button.                                                                                                                                        | `data-resolvena-accent`                         |
+| `header`          | CSS colour, or `[colour, colour]` | The header: one colour, or two for a gradient from the start side.                                                                                                                               | `data-resolvena-header="#1f2a44, #4a2c1a"`      |
+| `background`      | CSS colour                        | Behind the conversation.                                                                                                                                                                         | `data-resolvena-background`                     |
+| `title`           | string                            | The header's name, in place of the agent's.                                                                                                                                                      | `data-resolvena-title`                          |
+| `subtitle`        | string                            | The line under the title, while nobody is typing.                                                                                                                                                | `data-resolvena-subtitle`                       |
+| `avatar`          | `https://…` or `data:image/…` URL | The header's picture.                                                                                                                                                                            | `data-resolvena-avatar`                         |
+| `greeting`        | string                            | The first words, in place of the workspace's greeting.                                                                                                                                           | `data-resolvena-greeting`                       |
+| `greetingStyle`   | `"bubble"`                        | The greeting as the agent's first message rather than a heading.                                                                                                                                 | `data-resolvena-greeting-style="bubble"`        |
+| `suggestionStyle` | `"chips"`                         | The starting questions as short chips.                                                                                                                                                           | `data-resolvena-suggestion-style="chips"`       |
+| `restart`         | string, or `true`                 | A button in the header that starts a new conversation: its label, or `true` for the default label.                                                                                               | `data-resolvena-restart` (empty: default label) |
+| `placeholder`     | string                            | The composer's placeholder.                                                                                                                                                                      | `data-resolvena-placeholder`                    |
+| `send`            | `"label"`                         | A send button that says so, beside the box, instead of an arrow in it.                                                                                                                           | `data-resolvena-send="label"`                   |
+| `attachments`     | `false`                           | No paperclip.                                                                                                                                                                                    | `data-resolvena-attachments="none"`             |
+| `voice`           | `false`                           | No microphone.                                                                                                                                                                                   | `data-resolvena-voice="none"`                   |
+| `font`            | font slug, or `"default"`         | A font from your workspace's library, by the slug shown under the font picker in _Settings → Messenger → Font_ — `font: "lalezar"`, say. `font: "default"` is the messenger's own built-in font. | `data-resolvena-font="lalezar"`                 |
 
-Every field is optional; one you leave out keeps the workspace's choice from _Settings → Messenger_. goya24 checks every value again — a colour must parse, a picture must be https or an image `data:` URL — and draws text as text. Strings are cut at 300 characters (`avatar` at 20,000). A value of the wrong shape (a number for `title`, `"16px"` for `radius`) is left out with a warning in the console; the other fields still apply.
+Every field is optional; one you leave out keeps the workspace's choice from _Settings → Messenger_. resolvena checks every value again — a colour must parse, a picture must be https or an image `data:` URL — and draws text as text. Strings are cut at 300 characters (`avatar` at 20,000). A value of the wrong shape (a number for `title`, `"16px"` for `radius`) is left out with a warning in the console; the other fields still apply.
 
-Full documentation, the options table and the identity signing notes are in the [repository README](https://github.com/Resolvena/goya24-js#readme).
+Full documentation, the options table and the identity signing notes are in the [repository README](https://github.com/Resolvena/resolvena-js#readme).
 
-MIT © Goya24
+MIT © Resolvena

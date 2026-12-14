@@ -1,7 +1,7 @@
 {
-  "name": "goya24-js",
+  "name": "resolvena-js",
   "private": true,
-  "description": "Official JavaScript SDK for the goya24 messenger: a framework-free core plus React, Vue and Nuxt wrappers.",
+  "description": "Official JavaScript SDK for the resolvena messenger: a framework-free core plus React, Vue and Nuxt wrappers.",
   "license": "MIT",
   "packageManager": "pnpm@9.15.4",
   "engines": {
@@ -12,7 +12,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
-    "lint": "eslint . && prettier --check .",
+    "lint": "eslint . && prettier --check . && node scripts/check-brand.mjs",
     "format": "prettier --write .",
     "typecheck": "pnpm -r --filter \"./packages/*\" run typecheck",
     "size": "size-limit",
@@ -57,26 +57,26 @@
   },
   "size-limit": [
     {
-      "name": "@goya24/messenger (esm, gzip)",
+      "name": "@resolvena/messenger (esm, gzip)",
       "path": "packages/messenger/dist/index.js",
       "limit": "2.5 kB"
     },
     {
-      "name": "@goya24/react (esm, gzip)",
+      "name": "@resolvena/react (esm, gzip)",
       "path": "packages/react/dist/index.js",
       "limit": "2.5 kB",
       "ignore": [
         "react",
-        "@goya24/messenger"
+        "@resolvena/messenger"
       ]
     },
     {
-      "name": "@goya24/vue (esm, gzip)",
+      "name": "@resolvena/vue (esm, gzip)",
       "path": "packages/vue/dist/index.js",
       "limit": "2.5 kB",
       "ignore": [
         "vue",
-        "@goya24/messenger"
+        "@resolvena/messenger"
       ]
     }
   ]
