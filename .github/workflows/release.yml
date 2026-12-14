@@ -17,7 +17,7 @@ jobs:
   release:
     name: Version or publish
     runs-on: ubuntu-latest
-    if: github.repository == 'Goya-24/goya24-js'
+    if: github.repository == 'Resolvena/goya24-js'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -42,7 +42,9 @@ jobs:
           # both look like "invalid token" from the outside.
           echo "secret length: ${#NPM_TOKEN}, starts with: ${NPM_TOKEN:0:4}, whitespace inside: $([[ "$NPM_TOKEN" =~ [[:space:]] ]] && echo yes || echo no)"
           echo "token belongs to: $(npm whoami)"
-          echo "organizations:"; npm org ls goya24 --json || echo "(not a member of goya24, or the token cannot read it)"
+          for org in goya24 resolvena; do
+            echo "organization $org:"; npm org ls "$org" --json || echo "(not a member of $org, or the token cannot read it)"
+          done
         env:
           # setup-node wrote an npmrc that reads NODE_AUTH_TOKEN and pointed npm
           # at it; a token under any other name is invisible to npm.
@@ -50,6 +52,7 @@ jobs:
           NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
 
       - name: Create the Version Packages PR, or publish
+        id: changesets
         # With pending changesets this opens/updates the versioning PR. With
         # none (that PR was just merged) it builds and publishes what changed,
         # signed with provenance, and tags the release.
@@ -65,4 +68,17 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
           NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+          NPM_CONFIG_PROVENANCE: "true"
+
+      - name: Publish the same versions as @resolvena/*
+        # Every @goya24/* version on npm is also published as @resolvena/*,
+        # built from the same commit. Runs after every push to main, not only
+        # after a publish: it skips what is already there and fills in any
+        # version an earlier run left out.
+        if: steps.changesets.outputs.hasChangesets == 'false'
+        run: |
+          [ -d packages/messenger/dist ] || pnpm build
+          node scripts/publish-alias.mjs
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
           NPM_CONFIG_PROVENANCE: "true"

@@ -85,6 +85,6 @@ The look — every field optional, and the same as the `data-goya24-*` attribute
 
 Every field is optional; one you leave out keeps the workspace's choice from _Settings → Messenger_. goya24 checks every value again — a colour must parse, a picture must be https or an image `data:` URL — and draws text as text. Strings are cut at 300 characters (`avatar` at 20,000). A value of the wrong shape (a number for `title`, `"16px"` for `radius`) is left out with a warning in the console; the other fields still apply.
 
-Full documentation in the [repository README](https://github.com/Goya-24/goya24-js#readme).
+Full documentation in the [repository README](https://github.com/Resolvena/goya24-js#readme).
 
 MIT © Goya24

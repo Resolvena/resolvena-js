@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Goya-24/goya24-js/actions/workflows/ci.yml"><img src="https://github.com/Goya-24/goya24-js/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/Resolvena/goya24-js/actions/workflows/ci.yml"><img src="https://github.com/Resolvena/goya24-js/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="https://www.npmjs.com/package/@goya24/messenger"><img src="https://img.shields.io/npm/v/@goya24/messenger?label=%40goya24%2Fmessenger" alt="npm"></a>
   <a href="https://www.npmjs.com/package/@goya24/react"><img src="https://img.shields.io/npm/v/@goya24/react?label=%40goya24%2Freact" alt="npm"></a>
   <a href="https://www.npmjs.com/package/@goya24/vue"><img src="https://img.shields.io/npm/v/@goya24/vue?label=%40goya24%2Fvue" alt="npm"></a>
@@ -25,6 +25,8 @@
 | [`@goya24/react`](packages/react)         | React **and Next.js**   | ~1.3 kB       |
 | [`@goya24/vue`](packages/vue)             | Vue 3                   | ~0.8 kB       |
 | [`@goya24/nuxt`](packages/nuxt)           | Nuxt 3                  | module        |
+
+Every version is also published under the `@resolvena` scope (`@resolvena/messenger`, `@resolvena/react`, `@resolvena/vue`, `@resolvena/nuxt`), built from the same commit. Use either name; don't mix the two in one app.
 
 All four share one version line. The wrappers are thin: everything they do, `@goya24/messenger` does, and the messenger itself is served by goya24 — the SDK never carries a copy of the UI, so a fix on the server reaches every site without a redeploy.
 

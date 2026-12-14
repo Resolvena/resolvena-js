@@ -1,0 +1,48 @@
+name: Mirror
+
+# Keeps a read-only copy of this repository in the Goya-24 organization.
+# Every branch and tag is pushed there, and a branch or tag deleted here is
+# deleted there. Issues, PRs and releases stay here.
+#
+# Setup, once:
+#   1. Create the mirror repository (the MIRROR_REPO variable below names it)
+#      and turn GitHub Actions off in it, so CI does not run twice.
+#   2. Add a deploy key with write access to the mirror; store its private key
+#      here as the secret MIRROR_DEPLOY_KEY.
+#   3. Set the repository variable MIRROR_REPO, e.g. Goya-24/goya24-js-mirror.
+
+on:
+  push:
+  delete:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mirror
+  cancel-in-progress: false
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    if: github.repository == 'Resolvena/goya24-js' && vars.MIRROR_REPO != ''
+    steps:
+      - name: Fetch every branch and tag
+        run: |
+          git clone --bare --quiet \
+            -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)" \
+            "https://github.com/${{ github.repository }}.git" repo.git
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Push to ${{ vars.MIRROR_REPO }}
+        run: |
+          install -m 600 /dev/null ~/key
+          printf '%s\n' "$MIRROR_DEPLOY_KEY" > ~/key
+          export GIT_SSH_COMMAND="ssh -i ~/key -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
+          git -C repo.git push --prune "git@github.com:${MIRROR_REPO}.git" \
+            '+refs/heads/*:refs/heads/*' '+refs/tags/*:refs/tags/*'
+        env:
+          MIRROR_DEPLOY_KEY: ${{ secrets.MIRROR_DEPLOY_KEY }}
+          MIRROR_REPO: ${{ vars.MIRROR_REPO }}

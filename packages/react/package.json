@@ -4,14 +4,14 @@
   "description": "The goya24 support messenger for React and Next.js: a component that mounts it, a provider and a hook that control it.",
   "license": "MIT",
   "author": "Goya24",
-  "homepage": "https://github.com/Goya-24/goya24-js/tree/main/packages/react#readme",
+  "homepage": "https://github.com/Resolvena/goya24-js/tree/main/packages/react#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Goya-24/goya24-js.git",
+    "url": "git+https://github.com/Resolvena/goya24-js.git",
     "directory": "packages/react"
   },
   "bugs": {
-    "url": "https://github.com/Goya-24/goya24-js/issues"
+    "url": "https://github.com/Resolvena/goya24-js/issues"
   },
   "keywords": [
     "goya24",

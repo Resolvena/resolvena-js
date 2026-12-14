@@ -4,14 +4,14 @@
   "description": "The goya24 support messenger for Vue 3: a plugin that mounts it and a composable that controls it.",
   "license": "MIT",
   "author": "Goya24",
-  "homepage": "https://github.com/Goya-24/goya24-js/tree/main/packages/vue#readme",
+  "homepage": "https://github.com/Resolvena/goya24-js/tree/main/packages/vue#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Goya-24/goya24-js.git",
+    "url": "git+https://github.com/Resolvena/goya24-js.git",
     "directory": "packages/vue"
   },
   "bugs": {
-    "url": "https://github.com/Goya-24/goya24-js/issues"
+    "url": "https://github.com/Resolvena/goya24-js/issues"
   },
   "keywords": [
     "goya24",
