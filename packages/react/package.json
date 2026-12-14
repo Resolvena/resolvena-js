@@ -1,6 +1,6 @@
 {
   "name": "@resolvena/react",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "The resolvena support messenger for React and Next.js: a component that mounts it, a provider and a hook that control it.",
   "license": "MIT",
   "author": "Resolvena",
