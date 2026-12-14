@@ -11,8 +11,9 @@
 //     scope, component and hook names, config keys, environment variables,
 //     default origin), and `npm publish` the result.
 //
-// The link to this repository is left as it is: npm provenance checks that
-// repository.url names the repository the build ran in.
+// Links to this repository point at its old-brand copy instead (see
+// old-brand.mjs), except package.json's repository: npm provenance checks
+// that it names the repository the build ran in.
 //
 // It only ever publishes versions the source scope already has, and never one
 // twice, so it is safe to run after every release and fills in any version a
@@ -26,11 +27,9 @@ import { mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from 
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
-// The old brand is the one word this repository keeps, here and only here.
-const OLD = { lower: "goya24", title: "Goya24", upper: "GOYA24" };
-const NEW = { lower: "resolvena", title: "Resolvena", upper: "RESOLVENA" };
+import { NEW, REPOSITORY, toOldBrand } from "./old-brand.mjs";
+
 const FROM_SCOPE = `@${NEW.lower}`;
-const REPOSITORY = "github.com/Resolvena/resolvena-js";
 const DRY_RUN = process.argv.includes("--dry-run");
 
 const root = resolve(import.meta.dirname, "..");
@@ -76,14 +75,7 @@ function walk(dir) {
   });
 }
 
-const KEEP = "\u0000repository\u0000";
-const rename = (text) =>
-  text
-    .replaceAll(REPOSITORY, KEEP)
-    .replaceAll(NEW.title, OLD.title)
-    .replaceAll(NEW.upper, OLD.upper)
-    .replaceAll(NEW.lower, OLD.lower)
-    .replaceAll(KEEP, REPOSITORY);
+const rename = (text) => toOldBrand(text);
 
 let failed = false;
 
@@ -122,7 +114,12 @@ for (const dir of readdirSync(packagesDir)) {
     if (after !== before) writeFileSync(file, after);
   }
 
-  const packed = JSON.parse(readFileSync(join(pkgDir, "package.json"), "utf8"));
+  // npm provenance checks that repository.url names the repository the build
+  // ran in, so that one field keeps this repository.
+  const packedPath = join(pkgDir, "package.json");
+  const packed = JSON.parse(readFileSync(packedPath, "utf8"));
+  packed.repository = manifest.repository;
+  writeFileSync(packedPath, `${JSON.stringify(packed, null, 2)}\n`);
   if (packed.name !== alias) throw new Error(`${dir}: expected ${alias}, got ${packed.name}`);
   if (!packed.repository?.url?.includes(REPOSITORY)) {
     throw new Error(`${alias}: repository.url must stay ${REPOSITORY} for provenance`);
