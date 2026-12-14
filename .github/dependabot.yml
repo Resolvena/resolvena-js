@@ -12,3 +12,7 @@ updates:
     directory: /
     schedule:
       interval: monthly
+    ignore:
+      # v2 needs Changesets CLI v3; move both together.
+      - dependency-name: changesets/action
+        update-types: ["version-update:semver-major"]
