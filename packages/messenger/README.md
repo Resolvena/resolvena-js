@@ -1,3 +1,5 @@
+<p><img src="https://github.com/Resolvena/resolvena-js/raw/main/assets/icon.png" width="64" alt="Resolvena"></p>
+
 # @resolvena/messenger
 
 Load and control the [resolvena](https://resolvena.com) support messenger from any page. Framework-free, ~2.3 kB, TypeScript.

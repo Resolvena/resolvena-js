@@ -1,3 +1,5 @@
+<p><img src="https://github.com/Resolvena/resolvena-js/raw/main/assets/icon.png" width="64" alt="Resolvena"></p>
+
 # @resolvena/vue
 
 The [resolvena](https://resolvena.com) support messenger for Vue 3. A plugin that mounts it, a composable that controls it. ~0.8 kB on top of `@resolvena/messenger`.
