@@ -4,14 +4,14 @@
 
 Please **do not open a public issue** for a security problem.
 
-Email **security@goya24.com** with what you found, how to reproduce it, and what you think the impact is. You will get an acknowledgement within two working days and a fix or a plan within a week for anything confirmed.
+Email **security@resolvena.com** with what you found, how to reproduce it, and what you think the impact is. You will get an acknowledgement within two working days and a fix or a plan within a week for anything confirmed.
 
 ## What is in scope
 
-- The packages in this repository (`@goya24/messenger`, `@goya24/react`, `@goya24/vue`, `@goya24/nuxt`).
+- The packages in this repository (`@resolvena/messenger`, `@resolvena/react`, `@resolvena/vue`, `@resolvena/nuxt`).
 - The way they load and talk to the messenger frame — origin checks on `postMessage`, what gets put in the page, what gets read from it.
 
-The messenger itself, the goya24 API and the goya24 website are covered by the same address but are not in this repository.
+The messenger itself, the resolvena API and the resolvena website are covered by the same address but are not in this repository.
 
 ## What the SDK does and does not touch
 

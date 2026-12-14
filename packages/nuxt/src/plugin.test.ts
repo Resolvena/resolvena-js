@@ -1,25 +1,25 @@
 import { createApp, createSSRApp, defineComponent, h, type App } from "vue";
 import { renderToString } from "vue/server-renderer";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createGoya24, useGoya24, type Goya24 } from "@goya24/vue";
-import type * as Goya24Vue from "@goya24/vue";
-import type * as Goya24Messenger from "@goya24/messenger";
-import { load } from "@goya24/messenger";
+import { createResolvena, useResolvena, type Resolvena } from "@resolvena/vue";
+import type * as ResolvenaVue from "@resolvena/vue";
+import type * as ResolvenaMessenger from "@resolvena/messenger";
+import { load } from "@resolvena/messenger";
 
 // What useRuntimeConfig().public returns, set per test.
-const config = { public: { goya24: {} as Record<string, unknown> } };
+const config = { public: { resolvena: {} as Record<string, unknown> } };
 vi.mock("nuxt/app", () => ({
   defineNuxtPlugin: (plugin: unknown) => plugin,
   useRuntimeConfig: () => config,
 }));
-// The real createGoya24, watched: the tests check what it is given.
-vi.mock("@goya24/vue", async (importOriginal) => {
-  const actual = await importOriginal<typeof Goya24Vue>();
-  return { ...actual, createGoya24: vi.fn(actual.createGoya24) };
+// The real createResolvena, watched: the tests check what it is given.
+vi.mock("@resolvena/vue", async (importOriginal) => {
+  const actual = await importOriginal<typeof ResolvenaVue>();
+  return { ...actual, createResolvena: vi.fn(actual.createResolvena) };
 });
 // The real load(), watched: nothing may call it while rendering on the server.
-vi.mock("@goya24/messenger", async (importOriginal) => {
-  const actual = await importOriginal<typeof Goya24Messenger>();
+vi.mock("@resolvena/messenger", async (importOriginal) => {
+  const actual = await importOriginal<typeof ResolvenaMessenger>();
   return { ...actual, load: vi.fn(actual.load) };
 });
 
@@ -32,13 +32,13 @@ function runtime(fields: Record<string, unknown>): Record<string, unknown> {
 /** A page that uses the composable while it renders, as the examples do. */
 const Page = defineComponent({
   setup() {
-    const { state } = useGoya24();
+    const { state } = useResolvena();
     return () => h("p", state.value.ready ? "ready" : "booting");
   },
 });
 
-async function install(app: App, goya24: Record<string, unknown>): Promise<void> {
-  config.public.goya24 = goya24;
+async function install(app: App, resolvena: Record<string, unknown>): Promise<void> {
+  config.public.resolvena = resolvena;
   const plugin = (await import("./runtime/plugin")).default as unknown as (nuxtApp: {
     vueApp: App;
   }) => void;
@@ -46,22 +46,22 @@ async function install(app: App, goya24: Record<string, unknown>): Promise<void>
 }
 
 afterEach(() => {
-  vi.mocked(createGoya24).mockClear();
+  vi.mocked(createResolvena).mockClear();
   vi.mocked(load).mockClear();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
 
 describe("the plugin, rendering on the server", () => {
-  it("renders a page that calls useGoya24(), and never loads the messenger there", async () => {
+  it("renders a page that calls useResolvena(), and never loads the messenger there", async () => {
     const app = createSSRApp(Page);
     await install(app, runtime({ key: "d24_pk_from_env" }));
 
-    // This threw "useGoya24() needs the plugin" and every such page was a 500.
+    // This threw "useResolvena() needs the plugin" and every such page was a 500.
     await expect(renderToString(app)).resolves.toBe("<p>booting</p>");
     // Only what the site gave: the empty fields stay out, so an empty locale
     // does not replace the page's own.
-    expect(createGoya24).toHaveBeenCalledWith({ key: "d24_pk_from_env", launcher: true });
+    expect(createResolvena).toHaveBeenCalledWith({ key: "d24_pk_from_env", launcher: true });
   });
 
   it("renders it without a key too, and says nothing on every request", async () => {
@@ -70,7 +70,7 @@ describe("the plugin, rendering on the server", () => {
     await install(app, runtime({}));
 
     await expect(renderToString(app)).resolves.toBe("<p>booting</p>");
-    expect(createGoya24).not.toHaveBeenCalled();
+    expect(createResolvena).not.toHaveBeenCalled();
     expect(warn).not.toHaveBeenCalled();
   });
 });
@@ -83,8 +83,8 @@ describe("the plugin, in the browser", () => {
     await install(app, runtime({}));
 
     expect(warn).toHaveBeenCalledOnce();
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining("NUXT_PUBLIC_GOYA24_KEY"));
-    const handle = app.config.globalProperties.$goya24 as Goya24;
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("NUXT_PUBLIC_RESOLVENA_KEY"));
+    const handle = app.config.globalProperties.$resolvena as Resolvena;
     expect(() => {
       handle.open();
       handle.update({ launcher: false });
@@ -93,7 +93,7 @@ describe("the plugin, in the browser", () => {
       handle.unmount();
     }).not.toThrow();
     expect(handle.state.value).toEqual({ ready: false, open: false, unread: 0, inline: false });
-    expect(createGoya24).not.toHaveBeenCalled();
+    expect(createResolvena).not.toHaveBeenCalled();
   });
 
   it("with a key, installs the messenger as a Vue app would", async () => {
@@ -101,11 +101,15 @@ describe("the plugin, in the browser", () => {
     const app = createApp(Page);
     await install(app, runtime({ key: "d24_pk_abc", locale: "fa", launcher: false }));
 
-    expect(createGoya24).toHaveBeenCalledWith({ key: "d24_pk_abc", locale: "fa", launcher: false });
+    expect(createResolvena).toHaveBeenCalledWith({
+      key: "d24_pk_abc",
+      locale: "fa",
+      launcher: false,
+    });
   });
 });
 
-describe("<Goya24Inline>, rendering on the server", () => {
+describe("<ResolvenaInline>, rendering on the server", () => {
   /** A help page with the block on it, the way the README writes one. */
   async function helpPage() {
     const Inline = (await import("./runtime/inline")).default;
@@ -124,7 +128,7 @@ describe("<Goya24Inline>, rendering on the server", () => {
     await expect(renderToString(app)).resolves.toBe(
       '<main><div style="height:600px;" class="chat"></div></main>',
     );
-    expect(createGoya24).toHaveBeenCalledOnce();
+    expect(createResolvena).toHaveBeenCalledOnce();
     expect(load).not.toHaveBeenCalled();
   });
 

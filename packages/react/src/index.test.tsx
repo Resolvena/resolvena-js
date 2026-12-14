@@ -7,8 +7,8 @@ import type {
   MessengerEvent,
   MessengerOptions,
   MessengerState,
-} from "@goya24/messenger";
-import { Goya24, Goya24Inline, Goya24Provider, useGoya24 } from "./index";
+} from "@resolvena/messenger";
+import { Resolvena, ResolvenaInline, ResolvenaProvider, useResolvena } from "./index";
 
 /** A messenger the tests drive by hand, standing in for the core package. */
 function fakeMessenger() {
@@ -44,7 +44,7 @@ function fakeMessenger() {
 const load = vi.fn<(options: MessengerOptions) => Messenger>();
 let messenger: ReturnType<typeof fakeMessenger>;
 
-vi.mock("@goya24/messenger", () => ({
+vi.mock("@resolvena/messenger", () => ({
   load: (options: MessengerOptions) => load(options),
 }));
 
@@ -55,16 +55,16 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  // Unmounted here rather than left on the page: a <Goya24Inline> holds the
+  // Unmounted here rather than left on the page: a <ResolvenaInline> holds the
   // page's one block until it goes.
   cleanup();
   vi.restoreAllMocks();
 });
 
-describe("<Goya24 />", () => {
+describe("<Resolvena />", () => {
   it("renders nothing and loads the messenger with the props as options", () => {
     const { container } = render(
-      <Goya24
+      <Resolvena
         workspaceKey="d24_pk_abc"
         origin="https://support.shop.example"
         locale="fa"
@@ -88,7 +88,7 @@ describe("<Goya24 />", () => {
   });
 
   it("passes launcher={false} on, and says nothing when it is left alone", () => {
-    render(<Goya24 workspaceKey="d24_pk_abc" launcher={false} />);
+    render(<Resolvena workspaceKey="d24_pk_abc" launcher={false} />);
     expect(load).toHaveBeenLastCalledWith({ key: "d24_pk_abc", launcher: false });
     expect(messenger.update).not.toHaveBeenCalled();
   });
@@ -96,12 +96,12 @@ describe("<Goya24 />", () => {
   it("hides and shows our launcher on the messenger already there, without a reload", () => {
     // The shop's case: shown on the home page, gone on the app page, back
     // again — one messenger the whole way, so an open conversation stays.
-    const { rerender } = render(<Goya24 workspaceKey="d24_pk_abc" />);
-    rerender(<Goya24 workspaceKey="d24_pk_abc" launcher={false} />);
+    const { rerender } = render(<Resolvena workspaceKey="d24_pk_abc" />);
+    rerender(<Resolvena workspaceKey="d24_pk_abc" launcher={false} />);
     expect(messenger.update).toHaveBeenLastCalledWith({ launcher: false });
 
     // Left alone again: handed back, the same as never having passed it.
-    rerender(<Goya24 workspaceKey="d24_pk_abc" />);
+    rerender(<Resolvena workspaceKey="d24_pk_abc" />);
     expect(messenger.update).toHaveBeenLastCalledWith({ launcher: null });
 
     expect(load).toHaveBeenCalledOnce();
@@ -110,19 +110,19 @@ describe("<Goya24 />", () => {
 
   it("moves the messenger when alignment or padding change, sending only what changed", () => {
     const { rerender } = render(
-      <Goya24 workspaceKey="d24_pk_abc" alignment="left" padding={{ x: 24 }} />,
+      <Resolvena workspaceKey="d24_pk_abc" alignment="left" padding={{ x: 24 }} />,
     );
     // A new object with the same numbers is not a change.
-    rerender(<Goya24 workspaceKey="d24_pk_abc" alignment="left" padding={{ x: 24 }} />);
+    rerender(<Resolvena workspaceKey="d24_pk_abc" alignment="left" padding={{ x: 24 }} />);
     expect(messenger.update).not.toHaveBeenCalled();
 
-    rerender(<Goya24 workspaceKey="d24_pk_abc" alignment="right" padding={{ x: 24 }} />);
+    rerender(<Resolvena workspaceKey="d24_pk_abc" alignment="right" padding={{ x: 24 }} />);
     expect(messenger.update).toHaveBeenLastCalledWith({ alignment: "right" });
 
-    rerender(<Goya24 workspaceKey="d24_pk_abc" alignment="right" padding={{ x: 24, y: 96 }} />);
+    rerender(<Resolvena workspaceKey="d24_pk_abc" alignment="right" padding={{ x: 24, y: 96 }} />);
     expect(messenger.update).toHaveBeenLastCalledWith({ padding: { x: 24, y: 96 } });
 
-    rerender(<Goya24 workspaceKey="d24_pk_abc" />);
+    rerender(<Resolvena workspaceKey="d24_pk_abc" />);
     expect(messenger.update).toHaveBeenLastCalledWith({
       alignment: null,
       padding: { x: null, y: null },
@@ -131,8 +131,8 @@ describe("<Goya24 />", () => {
   });
 
   it("a new workspace reloads with the layout of the moment, and sends no update", () => {
-    const { rerender } = render(<Goya24 workspaceKey="d24_pk_one" alignment="left" />);
-    rerender(<Goya24 workspaceKey="d24_pk_two" alignment="right" launcher={false} />);
+    const { rerender } = render(<Resolvena workspaceKey="d24_pk_one" alignment="left" />);
+    rerender(<Resolvena workspaceKey="d24_pk_two" alignment="right" launcher={false} />);
     expect(load).toHaveBeenCalledTimes(2);
     expect(load).toHaveBeenLastCalledWith({
       key: "d24_pk_two",
@@ -143,8 +143,8 @@ describe("<Goya24 />", () => {
   });
 
   it("does not reload when only callbacks change, and destroys on unmount", () => {
-    const { rerender, unmount } = render(<Goya24 workspaceKey="d24_pk_abc" onOpen={() => {}} />);
-    rerender(<Goya24 workspaceKey="d24_pk_abc" onOpen={() => {}} />);
+    const { rerender, unmount } = render(<Resolvena workspaceKey="d24_pk_abc" onOpen={() => {}} />);
+    rerender(<Resolvena workspaceKey="d24_pk_abc" onOpen={() => {}} />);
     expect(load).toHaveBeenCalledOnce();
     expect(messenger.destroy).not.toHaveBeenCalled();
 
@@ -153,22 +153,22 @@ describe("<Goya24 />", () => {
   });
 
   it("reloads when the workspace key changes", () => {
-    const { rerender } = render(<Goya24 workspaceKey="d24_pk_one" />);
-    rerender(<Goya24 workspaceKey="d24_pk_two" />);
+    const { rerender } = render(<Resolvena workspaceKey="d24_pk_one" />);
+    rerender(<Resolvena workspaceKey="d24_pk_two" />);
     expect(messenger.destroy).toHaveBeenCalledOnce();
     expect(load).toHaveBeenCalledTimes(2);
     expect(load).toHaveBeenLastCalledWith({ key: "d24_pk_two" });
   });
 
   it("tells the messenger when the user signs in later", () => {
-    const { rerender } = render(<Goya24 workspaceKey="d24_pk_abc" />);
+    const { rerender } = render(<Resolvena workspaceKey="d24_pk_abc" />);
     expect(messenger.identify).not.toHaveBeenCalled();
 
-    rerender(<Goya24 workspaceKey="d24_pk_abc" user={{ email: "s@example.com" }} />);
+    rerender(<Resolvena workspaceKey="d24_pk_abc" user={{ email: "s@example.com" }} />);
     expect(messenger.identify).toHaveBeenCalledWith({ email: "s@example.com" });
 
     // The same person on the next render is not announced again.
-    rerender(<Goya24 workspaceKey="d24_pk_abc" user={{ email: "s@example.com" }} />);
+    rerender(<Resolvena workspaceKey="d24_pk_abc" user={{ email: "s@example.com" }} />);
     expect(messenger.identify).toHaveBeenCalledOnce();
   });
 
@@ -179,7 +179,7 @@ describe("<Goya24 />", () => {
     const onUnread = vi.fn();
     const onError = vi.fn();
     render(
-      <Goya24
+      <Resolvena
         workspaceKey="d24_pk_abc"
         onReady={onReady}
         onOpen={onOpen}
@@ -203,9 +203,9 @@ describe("<Goya24 />", () => {
   });
 });
 
-describe("useGoya24()", () => {
+describe("useResolvena()", () => {
   function Button() {
-    const { open, toggle, unreadCount, isOpen, ready } = useGoya24();
+    const { open, toggle, unreadCount, isOpen, ready } = useResolvena();
     return (
       <>
         <button onClick={open}>open</button>
@@ -217,9 +217,9 @@ describe("useGoya24()", () => {
 
   it("mirrors the messenger's state and controls it", () => {
     render(
-      <Goya24Provider workspaceKey="d24_pk_abc">
+      <ResolvenaProvider workspaceKey="d24_pk_abc">
         <Button />
-      </Goya24Provider>,
+      </ResolvenaProvider>,
     );
     expect(screen.getByRole("status")).toHaveTextContent("booting shut 0");
 
@@ -241,13 +241,13 @@ describe("useGoya24()", () => {
 
   it("lets a page under the provider move the messenger or hide our launcher", () => {
     function AppPage() {
-      const { update } = useGoya24();
+      const { update } = useResolvena();
       return <button onClick={() => update({ launcher: false })}>app page</button>;
     }
     render(
-      <Goya24Provider workspaceKey="d24_pk_abc">
+      <ResolvenaProvider workspaceKey="d24_pk_abc">
         <AppPage />
-      </Goya24Provider>,
+      </ResolvenaProvider>,
     );
     screen.getByText("app page").click();
     expect(messenger.update).toHaveBeenCalledWith({ launcher: false });
@@ -256,30 +256,30 @@ describe("useGoya24()", () => {
 
   it("throws outside a provider, with a sentence that says what to do", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
-    expect(() => renderHook(() => useGoya24())).toThrow(/under a <Goya24Provider>/);
+    expect(() => renderHook(() => useResolvena())).toThrow(/under a <ResolvenaProvider>/);
   });
 });
 
-describe("<Goya24Inline />", () => {
+describe("<ResolvenaInline />", () => {
   const block = () => screen.getByTestId("help");
 
   it("asks for the block before the provider has loaded, and gets it once it has", () => {
     // React runs the child's effect first: nothing is loaded when it asks.
     render(
-      <Goya24Provider workspaceKey="d24_pk_abc">
-        <Goya24Inline data-testid="help" look={{ radius: 16 }} />
-      </Goya24Provider>,
+      <ResolvenaProvider workspaceKey="d24_pk_abc">
+        <ResolvenaInline data-testid="help" look={{ radius: 16 }} />
+      </ResolvenaProvider>,
     );
     expect(load).toHaveBeenCalledOnce();
     expect(messenger.mount).toHaveBeenCalledOnce();
     expect(messenger.mount).toHaveBeenCalledWith(block(), { radius: 16 });
   });
 
-  it("works beside a plain <Goya24 />, rendered before or after it", () => {
+  it("works beside a plain <Resolvena />, rendered before or after it", () => {
     render(
       <>
-        <Goya24Inline data-testid="help" />
-        <Goya24 workspaceKey="d24_pk_abc" />
+        <ResolvenaInline data-testid="help" />
+        <Resolvena workspaceKey="d24_pk_abc" />
       </>,
     );
     expect(messenger.mount).toHaveBeenCalledWith(block(), undefined);
@@ -287,9 +287,9 @@ describe("<Goya24Inline />", () => {
 
   it("renders a div of 600px unless told otherwise, with the page's own attributes", () => {
     render(
-      <Goya24Provider workspaceKey="d24_pk_abc">
-        <Goya24Inline data-testid="help" className="faq-chat" id="chat" />
-      </Goya24Provider>,
+      <ResolvenaProvider workspaceKey="d24_pk_abc">
+        <ResolvenaInline data-testid="help" className="faq-chat" id="chat" />
+      </ResolvenaProvider>,
     );
     expect(block().tagName).toBe("DIV");
     expect(block()).toHaveClass("faq-chat");
@@ -297,37 +297,37 @@ describe("<Goya24Inline />", () => {
     expect(block().style.height).toBe("600px");
     cleanup();
 
-    render(<Goya24Inline data-testid="help" style={{ height: "70vh", margin: 8 }} />);
+    render(<ResolvenaInline data-testid="help" style={{ height: "70vh", margin: 8 }} />);
     expect(block().style.height).toBe("70vh");
     expect(block().style.margin).toBe("8px");
     cleanup();
 
-    render(<Goya24Inline data-testid="help" height={null} className="sized-by-css" />);
+    render(<ResolvenaInline data-testid="help" height={null} className="sized-by-css" />);
     expect(block().style.height).toBe("");
     cleanup();
 
-    render(<Goya24Inline data-testid="help" height="40rem" />);
+    render(<ResolvenaInline data-testid="help" height="40rem" />);
     expect(block().style.height).toBe("40rem");
   });
 
   it("re-mounts the same element when the look changes, and not when only its identity does", () => {
     const { rerender } = render(
-      <Goya24Provider workspaceKey="d24_pk_abc">
-        <Goya24Inline data-testid="help" look={{ font: "lalezar", header: ["#123", "#456"] }} />
-      </Goya24Provider>,
+      <ResolvenaProvider workspaceKey="d24_pk_abc">
+        <ResolvenaInline data-testid="help" look={{ font: "lalezar", header: ["#123", "#456"] }} />
+      </ResolvenaProvider>,
     );
     // A new object with the same values, as an inline literal gives every render.
     rerender(
-      <Goya24Provider workspaceKey="d24_pk_abc">
-        <Goya24Inline data-testid="help" look={{ font: "lalezar", header: ["#123", "#456"] }} />
-      </Goya24Provider>,
+      <ResolvenaProvider workspaceKey="d24_pk_abc">
+        <ResolvenaInline data-testid="help" look={{ font: "lalezar", header: ["#123", "#456"] }} />
+      </ResolvenaProvider>,
     );
     expect(messenger.mount).toHaveBeenCalledOnce();
 
     rerender(
-      <Goya24Provider workspaceKey="d24_pk_abc">
-        <Goya24Inline data-testid="help" look={{ font: "default" }} />
-      </Goya24Provider>,
+      <ResolvenaProvider workspaceKey="d24_pk_abc">
+        <ResolvenaInline data-testid="help" look={{ font: "default" }} />
+      </ResolvenaProvider>,
     );
     expect(messenger.mount).toHaveBeenCalledTimes(2);
     expect(messenger.mount).toHaveBeenLastCalledWith(block(), { font: "default" });
@@ -339,9 +339,9 @@ describe("<Goya24Inline />", () => {
   it("calls unmount() when it goes, and the messenger stays loaded", () => {
     function Page({ chat }: { chat: boolean }) {
       return (
-        <Goya24Provider workspaceKey="d24_pk_abc">
-          {chat && <Goya24Inline data-testid="help" />}
-        </Goya24Provider>
+        <ResolvenaProvider workspaceKey="d24_pk_abc">
+          {chat && <ResolvenaInline data-testid="help" />}
+        </ResolvenaProvider>
       );
     }
     const { rerender } = render(<Page chat />);
@@ -354,10 +354,10 @@ describe("<Goya24Inline />", () => {
   it("a second block takes over, and the first going does not take it back", () => {
     function Page({ first }: { first: boolean }) {
       return (
-        <Goya24Provider workspaceKey="d24_pk_abc">
-          {first && <Goya24Inline data-testid="first" />}
-          <Goya24Inline data-testid="second" />
-        </Goya24Provider>
+        <ResolvenaProvider workspaceKey="d24_pk_abc">
+          {first && <ResolvenaInline data-testid="first" />}
+          <ResolvenaInline data-testid="second" />
+        </ResolvenaProvider>
       );
     }
     const { rerender } = render(<Page first />);
@@ -369,9 +369,9 @@ describe("<Goya24Inline />", () => {
   it("ends mounted under StrictMode's double run", () => {
     render(
       <StrictMode>
-        <Goya24Provider workspaceKey="d24_pk_abc">
-          <Goya24Inline data-testid="help" />
-        </Goya24Provider>
+        <ResolvenaProvider workspaceKey="d24_pk_abc">
+          <ResolvenaInline data-testid="help" />
+        </ResolvenaProvider>
       </StrictMode>,
     );
     // The provider reloads too under StrictMode; whatever it did, the block
@@ -386,16 +386,16 @@ describe("<Goya24Inline />", () => {
 
   it("brings the block to the messenger a new workspace key loads", () => {
     const { rerender } = render(
-      <Goya24Provider workspaceKey="d24_pk_abc">
-        <Goya24Inline data-testid="help" look={{ radius: 4 }} />
-      </Goya24Provider>,
+      <ResolvenaProvider workspaceKey="d24_pk_abc">
+        <ResolvenaInline data-testid="help" look={{ radius: 4 }} />
+      </ResolvenaProvider>,
     );
     const first = messenger;
     messenger = fakeMessenger();
     rerender(
-      <Goya24Provider workspaceKey="d24_pk_other">
-        <Goya24Inline data-testid="help" look={{ radius: 4 }} />
-      </Goya24Provider>,
+      <ResolvenaProvider workspaceKey="d24_pk_other">
+        <ResolvenaInline data-testid="help" look={{ radius: 4 }} />
+      </ResolvenaProvider>,
     );
     expect(first.destroy).toHaveBeenCalledOnce();
     expect(messenger.mount).toHaveBeenCalledWith(block(), { radius: 4 });
@@ -403,9 +403,9 @@ describe("<Goya24Inline />", () => {
 
   it("renders on the server as a sized div, and calls nothing there", () => {
     const html = renderToString(
-      <Goya24Provider workspaceKey="d24_pk_abc">
-        <Goya24Inline className="chat" />
-      </Goya24Provider>,
+      <ResolvenaProvider workspaceKey="d24_pk_abc">
+        <ResolvenaInline className="chat" />
+      </ResolvenaProvider>,
     );
     expect(html).toBe('<div style="height:600px" class="chat"></div>');
     expect(load).not.toHaveBeenCalled();
@@ -413,10 +413,10 @@ describe("<Goya24Inline />", () => {
   });
 });
 
-describe("useGoya24() mount and unmount", () => {
+describe("useResolvena() mount and unmount", () => {
   it("put the messenger in an element of the page's own, and give it back", () => {
     function Faq() {
-      const { mount, unmount } = useGoya24();
+      const { mount, unmount } = useResolvena();
       return (
         <>
           <button onClick={() => mount("#faq-chat", { voice: false })}>chat here</button>
@@ -425,9 +425,9 @@ describe("useGoya24() mount and unmount", () => {
       );
     }
     render(
-      <Goya24Provider workspaceKey="d24_pk_abc">
+      <ResolvenaProvider workspaceKey="d24_pk_abc">
         <Faq />
-      </Goya24Provider>,
+      </ResolvenaProvider>,
     );
     screen.getByText("chat here").click();
     expect(messenger.mount).toHaveBeenCalledWith("#faq-chat", { voice: false });

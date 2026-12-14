@@ -9,5 +9,5 @@ On merge to `main`, the release workflow (`pnpm version-packages`, then `pnpm re
 Packages" pull request that bumps versions and writes the changelogs from
 those files. Merging that PR publishes to npm with provenance.
 
-The four packages are _linked_: they share a version line, so `@goya24/react
-1.4.0` always pairs with `@goya24/messenger 1.4.x`.
+The four packages are _linked_: they share a version line, so `@resolvena/react
+1.4.0` always pairs with `@resolvena/messenger 1.4.x`.

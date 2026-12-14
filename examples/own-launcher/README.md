@@ -9,8 +9,8 @@ Nuxt 3 here, but the two settings are the same everywhere — see [the script ta
 ```ts
 // nuxt.config.ts
 export default defineNuxtConfig({
-  modules: ["@goya24/nuxt"],
-  goya24: {
+  modules: ["@resolvena/nuxt"],
+  resolvena: {
     launcher: false, // no bubble of ours, anywhere
     padding: { y: 104 }, // lift the open panel past your own close button
   },
@@ -26,7 +26,7 @@ export default defineNuxtConfig({
 
 ```vue
 <script setup lang="ts">
-const { open, close, state } = useGoya24();
+const { open, close, state } = useResolvena();
 </script>
 
 <template>
@@ -47,7 +47,7 @@ The same two settings are attributes on the script tag:
 
 ```html
 <script
-  src="https://goya24.com/widget.js"
+  src="https://resolvena.com/widget.js"
   data-key="d24_pk_…"
   data-locale="fa"
   data-launcher="none"
@@ -55,10 +55,10 @@ The same two settings are attributes on the script tag:
   defer
 ></script>
 <script>
-  myOpenButton.onclick = () => window.goya24.open();
-  myCloseButton.onclick = () => window.goya24.close();
-  window.goya24.on("open", () => swap(true));
-  window.goya24.on("close", () => swap(false));
+  myOpenButton.onclick = () => window.resolvena.open();
+  myCloseButton.onclick = () => window.resolvena.close();
+  window.resolvena.on("open", () => swap(true));
+  window.resolvena.on("close", () => swap(false));
 </script>
 ```
 
@@ -69,4 +69,4 @@ cp .env.example .env   # put your workspace key in it
 pnpm dev
 ```
 
-`NUXT_PUBLIC_GOYA24_ORIGIN` points the messenger at a local goya24 while developing the platform itself; leave it out otherwise.
+`NUXT_PUBLIC_RESOLVENA_ORIGIN` points the messenger at a local resolvena while developing the platform itself; leave it out otherwise.

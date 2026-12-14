@@ -61,7 +61,7 @@ function fakeLoader() {
 
 /** The tag `load()` injected, and the moment its script "arrives". */
 function tag(): HTMLScriptElement {
-  const script = document.head.querySelector<HTMLScriptElement>("script[data-goya24-sdk]");
+  const script = document.head.querySelector<HTMLScriptElement>("script[data-resolvena-sdk]");
   if (!script) throw new Error("no sdk script tag");
   return script;
 }
@@ -148,8 +148,8 @@ describe("load()", () => {
 
   it("refuses a missing key or a bad origin before touching the page", () => {
     expect(() => load({ key: "" })).toThrow(/`key` is required/);
-    expect(() => load({ key: "d24_pk_abc", origin: "goya24.com" })).toThrow(/bare origin/);
-    expect(() => load({ key: "d24_pk_abc", origin: "https://goya24.com/fa" })).toThrow(
+    expect(() => load({ key: "d24_pk_abc", origin: "resolvena.com" })).toThrow(/bare origin/);
+    expect(() => load({ key: "d24_pk_abc", origin: "https://resolvena.com/fa" })).toThrow(
       /bare origin/,
     );
     expect(document.head.querySelector("script")).toBeNull();

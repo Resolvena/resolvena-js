@@ -17,7 +17,7 @@ import {
   type MountTarget,
   type UpdateOptions,
   type User,
-} from "@goya24/messenger";
+} from "@resolvena/messenger";
 
 export type {
   Alignment,
@@ -32,9 +32,9 @@ export type {
   Theme,
   UpdateOptions,
   User,
-} from "@goya24/messenger";
+} from "@resolvena/messenger";
 
-export interface Goya24Props extends Omit<MessengerOptions, "key"> {
+export interface ResolvenaProps extends Omit<MessengerOptions, "key"> {
   /** The workspace's public key, from Settings → Install. */
   workspaceKey: string;
   onReady?: () => void;
@@ -45,7 +45,7 @@ export interface Goya24Props extends Omit<MessengerOptions, "key"> {
   onError?: (reason: string) => void;
 }
 
-export interface Goya24Handle {
+export interface ResolvenaHandle {
   open: () => void;
   close: () => void;
   toggle: () => void;
@@ -60,11 +60,11 @@ export interface Goya24Handle {
   update: (options: UpdateOptions) => void;
   /**
    * Put the messenger in a block of the page — an element, or a selector —
-   * with an optional look for it. `<Goya24Inline>` does this for you; this
+   * with an optional look for it. `<ResolvenaInline>` does this for you; this
    * is for an element you render yourself. Safe before the messenger loads.
    */
   mount: (target: MountTarget, look?: MessengerLook) => void;
-  /** Give the block back: the messenger returns to a `data-goya24-inline` block, else its corner. */
+  /** Give the block back: the messenger returns to a `data-resolvena-inline` block, else its corner. */
   unmount: () => void;
   /** Whether the messenger has booted. */
   ready: boolean;
@@ -73,18 +73,18 @@ export interface Goya24Handle {
   unreadCount: number;
 }
 
-const Goya24Context = createContext<Goya24Handle | null>(null);
+const ResolvenaContext = createContext<ResolvenaHandle | null>(null);
 
 /*
  * The block the page asked for, kept at module level because the page has
  * one messenger and so one block. React runs a child's effects before its
- * parent's, so a <Goya24Inline> under the provider asks for the block
+ * parent's, so a <ResolvenaInline> under the provider asks for the block
  * before the provider has loaded anything; and a new key reloads the
  * messenger, which forgets where it was. The claim survives both: it is
  * applied to whichever messenger is live, now or when one loads.
  */
 let claim: { target: MountTarget; look: MessengerLook | undefined } | null = null;
-/** The messenger a <Goya24> or <Goya24Provider> has loaded, while it is mounted. */
+/** The messenger a <Resolvena> or <ResolvenaProvider> has loaded, while it is mounted. */
 let live: Messenger | null = null;
 
 function mountBlock(target: MountTarget, look?: MessengerLook): void {
@@ -101,7 +101,7 @@ function unmountBlock(): void {
  * Everything that mounts the messenger and mirrors its state into React,
  * shared by the component and the provider.
  */
-function useMessenger(props: Goya24Props): Goya24Handle {
+function useMessenger(props: ResolvenaProps): ResolvenaHandle {
   const {
     workspaceKey,
     origin,
@@ -253,27 +253,30 @@ function useMessenger(props: Goya24Props): Goya24Handle {
 }
 
 /**
- * Mounts the goya24 messenger for as long as it is rendered. Renders nothing
+ * Mounts the resolvena messenger for as long as it is rendered. Renders nothing
  * itself; the messenger lives in its own frame in the corner of the page.
  *
  * Put it once, in your root layout. To control it from your own buttons,
- * use `Goya24Provider` and `useGoya24()` instead.
+ * use `ResolvenaProvider` and `useResolvena()` instead.
  */
-export function Goya24(props: Goya24Props): null {
+export function Resolvena(props: ResolvenaProps): null {
   useMessenger(props);
   return null;
 }
 
 /**
- * The same as `<Goya24 />`, plus a context so any component underneath can
- * call `useGoya24()` to open the panel or read the unread count.
+ * The same as `<Resolvena />`, plus a context so any component underneath can
+ * call `useResolvena()` to open the panel or read the unread count.
  */
-export function Goya24Provider({ children, ...props }: Goya24Props & { children?: ReactNode }) {
+export function ResolvenaProvider({
+  children,
+  ...props
+}: ResolvenaProps & { children?: ReactNode }) {
   const handle = useMessenger(props);
-  return <Goya24Context.Provider value={handle}>{children}</Goya24Context.Provider>;
+  return <ResolvenaContext.Provider value={handle}>{children}</ResolvenaContext.Provider>;
 }
 
-export interface Goya24InlineProps extends Omit<HTMLAttributes<HTMLDivElement>, "children"> {
+export interface ResolvenaInlineProps extends Omit<HTMLAttributes<HTMLDivElement>, "children"> {
   /**
    * How the messenger looks in this block. Compared by value, so an object
    * written inline does not resend it on every render; a change restyles
@@ -294,18 +297,18 @@ export interface Goya24InlineProps extends Omit<HTMLAttributes<HTMLDivElement>, 
  * The messenger in a block of your page, rather than in its corner: open,
  * filling the block, with no bubble and nothing to close it down to.
  * Renders a `<div>` and hands it to the messenger once it is in the page.
- * Needs a `<Goya24>` or `<Goya24Provider>` somewhere in the app, which loads
+ * Needs a `<Resolvena>` or `<ResolvenaProvider>` somewhere in the app, which loads
  * the messenger; the block works whichever renders first.
  *
  * A page has one messenger, so one block: the last one rendered takes it,
- * and when it goes the messenger returns to a `data-goya24-inline` element
+ * and when it goes the messenger returns to a `data-resolvena-inline` element
  * if the page has one, else to its corner.
  *
  * ```tsx
- * <Goya24Inline look={{ radius: 16, accent: "#7a4a2a", font: "lalezar" }} />
+ * <ResolvenaInline look={{ radius: 16, accent: "#7a4a2a", font: "lalezar" }} />
  * ```
  */
-export function Goya24Inline({ look, height = 600, style, ...rest }: Goya24InlineProps) {
+export function ResolvenaInline({ look, height = 600, style, ...rest }: ResolvenaInlineProps) {
   const block = useRef<HTMLDivElement>(null);
   const latestLook = useRef(look);
   latestLook.current = look;
@@ -330,17 +333,17 @@ export function Goya24Inline({ look, height = 600, style, ...rest }: Goya24Inlin
 }
 
 /**
- * Control the messenger from anywhere under a `Goya24Provider`.
+ * Control the messenger from anywhere under a `ResolvenaProvider`.
  *
  * ```tsx
- * const { open, unreadCount } = useGoya24();
+ * const { open, unreadCount } = useResolvena();
  * <button onClick={open}>پشتیبانی {unreadCount > 0 && `(${unreadCount})`}</button>
  * ```
  */
-export function useGoya24(): Goya24Handle {
-  const handle = useContext(Goya24Context);
+export function useResolvena(): ResolvenaHandle {
+  const handle = useContext(ResolvenaContext);
   if (!handle) {
-    throw new Error("useGoya24() must be used under a <Goya24Provider>.");
+    throw new Error("useResolvena() must be used under a <ResolvenaProvider>.");
   }
   return handle;
 }

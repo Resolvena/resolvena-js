@@ -4,4 +4,4 @@ This project follows the [Contributor Covenant](https://www.contributor-covenant
 
 In short: be respectful, assume good faith, keep disagreements about the code and not the person, and accept that maintainers make the final call on what merges.
 
-Unacceptable behaviour can be reported to **conduct@goya24.com**. Reports are handled privately and taken seriously.
+Unacceptable behaviour can be reported to **conduct@resolvena.com**. Reports are handled privately and taken seriously.

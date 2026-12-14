@@ -1,9 +1,9 @@
 "use client";
 
-import { useGoya24 } from "@goya24/react";
+import { useResolvena } from "@resolvena/react";
 
 export function SupportButton() {
-  const { toggle, unreadCount, isOpen, ready } = useGoya24();
+  const { toggle, unreadCount, isOpen, ready } = useResolvena();
   return (
     <p>
       <button

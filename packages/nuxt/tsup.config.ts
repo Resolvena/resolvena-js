@@ -17,6 +17,6 @@ export default defineConfig([
     format: ["esm"],
     sourcemap: true,
     target: "es2020",
-    external: ["#app", "nuxt/app", "@goya24/vue", "@goya24/messenger", "vue"],
+    external: ["#app", "nuxt/app", "@resolvena/vue", "@resolvena/messenger", "vue"],
   },
 ]);

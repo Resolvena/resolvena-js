@@ -95,7 +95,7 @@ importers:
 
   examples/next-app:
     dependencies:
-      '@goya24/react':
+      '@resolvena/react':
         specifier: workspace:*
         version: link:../../packages/react
       next:
@@ -123,10 +123,10 @@ importers:
 
   examples/nuxt-app:
     dependencies:
-      '@goya24/nuxt':
+      '@resolvena/nuxt':
         specifier: workspace:*
         version: link:../../packages/nuxt
-      '@goya24/vue':
+      '@resolvena/vue':
         specifier: workspace:*
         version: link:../../packages/vue
       nuxt:
@@ -138,10 +138,10 @@ importers:
 
   examples/own-launcher:
     dependencies:
-      '@goya24/nuxt':
+      '@resolvena/nuxt':
         specifier: workspace:*
         version: link:../../packages/nuxt
-      '@goya24/vue':
+      '@resolvena/vue':
         specifier: workspace:*
         version: link:../../packages/vue
       nuxt:
@@ -153,7 +153,7 @@ importers:
 
   examples/vanilla:
     dependencies:
-      '@goya24/messenger':
+      '@resolvena/messenger':
         specifier: workspace:*
         version: link:../../packages/messenger
     devDependencies:
@@ -166,7 +166,7 @@ importers:
 
   examples/vite-vue:
     dependencies:
-      '@goya24/vue':
+      '@resolvena/vue':
         specifier: workspace:*
         version: link:../../packages/vue
       vue:
@@ -190,10 +190,10 @@ importers:
 
   packages/nuxt:
     dependencies:
-      '@goya24/messenger':
+      '@resolvena/messenger':
         specifier: workspace:^
         version: link:../messenger
-      '@goya24/vue':
+      '@resolvena/vue':
         specifier: workspace:^
         version: link:../vue
       '@nuxt/kit':
@@ -209,13 +209,13 @@ importers:
 
   packages/react:
     dependencies:
-      '@goya24/messenger':
+      '@resolvena/messenger':
         specifier: workspace:^
         version: link:../messenger
 
   packages/vue:
     dependencies:
-      '@goya24/messenger':
+      '@resolvena/messenger':
         specifier: workspace:^
         version: link:../messenger
 

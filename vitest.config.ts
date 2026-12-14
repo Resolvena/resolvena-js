@@ -8,9 +8,9 @@ export default defineConfig({
   // Packages resolve each other from source in tests, not from a build.
   resolve: {
     alias: {
-      "@goya24/messenger": src("messenger"),
-      "@goya24/vue": src("vue"),
-      "@goya24/react": src("react", "index.tsx"),
+      "@resolvena/messenger": src("messenger"),
+      "@resolvena/vue": src("vue"),
+      "@resolvena/react": src("react", "index.tsx"),
     },
   },
   test: {
