@@ -34,6 +34,7 @@ const SKIP = new Set([
   ".github/workflows/release.yml",
   "scripts/check-brand.mjs",
   "scripts/mirror-old-brand.mjs",
+  "scripts/mirror-releases.mjs",
   "scripts/old-brand.mjs",
   "scripts/publish-alias.mjs",
 ]);

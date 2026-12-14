@@ -14,6 +14,8 @@ name: Mirror
 #   3. Set the repository variable MIRROR_REPO to the mirror's owner/name.
 #   4. Put the old brand's logo in the mirror at assets/icon.png. The sync
 #      never overwrites it.
+#   5. For releases in the mirror: a fine-grained token for the mirror only,
+#      with Contents read and write, as the secret MIRROR_TOKEN.
 #
 # Run by hand with `reset` set to one of the mirror's commits to start its main
 # again from there (force-pushed), and to delete every other branch and every
@@ -89,3 +91,14 @@ jobs:
         env:
           RESET: ${{ inputs.reset }}
           SCOPE: resolvena
+
+      - name: Releases in ${{ vars.MIRROR_REPO }}
+        # A release for every version in the copy's changelogs that has none.
+        # Needs MIRROR_TOKEN: a fine-grained token for the mirror repository
+        # only, with Contents read and write (the deploy key cannot make
+        # releases).
+        if: env.GH_TOKEN != ''
+        run: node scripts/mirror-releases.mjs "$RUNNER_TEMP/mirror"
+        env:
+          GH_TOKEN: ${{ secrets.MIRROR_TOKEN }}
+          GH_REPO: ${{ vars.MIRROR_REPO }}
