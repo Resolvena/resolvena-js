@@ -3,6 +3,8 @@ name: Release
 on:
   push:
     branches: [main]
+  # Re-open the versioning PR by hand, e.g. after fixing a repository setting.
+  workflow_dispatch:
 
 permissions:
   contents: write # the Version Packages PR and the GitHub release
@@ -15,7 +17,7 @@ jobs:
   release:
     name: Version or publish
     runs-on: ubuntu-latest
-    if: github.repository == 'Goya-24/goya24-js'
+    if: github.repository == 'Resolvena/resolvena-js'
     steps:
       - uses: actions/checkout@v7
         with:
@@ -31,17 +33,54 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
+      - name: Check the npm tokens
+        # Fail here, in words, rather than four times inside the publish with
+        # a 404 that does not say "token". Prints who each token is; neither
+        # is a secret. NPM_TOKEN publishes @resolvena/*; LEGACY_NPM_TOKEN, of
+        # the npm account that owns the old package names, publishes those.
+        run: |
+          for name in NPM_TOKEN LEGACY_NPM_TOKEN; do
+            token="${!name}"
+            # Shape only, never the value: an empty secret and a pasted newline
+            # both look like "invalid token" from the outside.
+            echo "$name length: ${#token}, starts with: ${token:0:4}, whitespace inside: $([[ "$token" =~ [[:space:]] ]] && echo yes || echo no)"
+            echo "$name belongs to: $(NODE_AUTH_TOKEN="$token" npm whoami)"
+          done
+        env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+          LEGACY_NPM_TOKEN: ${{ secrets.LEGACY_NPM_TOKEN }}
+
       - name: Create the Version Packages PR, or publish
+        id: changesets
         # With pending changesets this opens/updates the versioning PR. With
         # none (that PR was just merged) it builds and publishes what changed,
         # signed with provenance, and tags the release.
         uses: changesets/action@v1
         with:
-          version: pnpm version
+          # Not `pnpm version`: that name is pnpm's own command, which would run
+          # instead of the script and change nothing.
+          version: pnpm version-packages
           publish: pnpm release
           commit: "chore(release): version packages"
           title: "chore(release): version packages"
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
           NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
           NPM_CONFIG_PROVENANCE: "true"
+
+      - name: Publish the same versions under the old package names
+        # Every @resolvena/* version on npm is also published under the names
+        # the SDK had before Resolvena (see scripts/publish-alias.mjs), built
+        # from the same commit. Runs after every push to main, not only
+        # after a publish: it skips what is already there and fills in any
+        # version an earlier run left out.
+        if: steps.changesets.outputs.hasChangesets == 'false'
+        run: |
+          [ -d packages/messenger/dist ] || pnpm build
+          node scripts/publish-alias.mjs
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.LEGACY_NPM_TOKEN }}
+          NPM_CONFIG_PROVENANCE: "true"
+          # Just published: wait up to 10 minutes for npm to show it.
+          ALIAS_WAIT_SECONDS: ${{ steps.changesets.outputs.published == 'true' && '600' || '0' }}
