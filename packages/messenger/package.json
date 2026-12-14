@@ -1,6 +1,6 @@
 {
   "name": "@resolvena/messenger",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Load and control the resolvena support messenger from any JavaScript page: open it, identify the signed-in customer, listen for unread replies.",
   "license": "MIT",
   "author": "Resolvena",
