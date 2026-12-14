@@ -54,6 +54,21 @@ function onNpm(spec) {
   }
 }
 
+// A version published a moment ago can take minutes to show in `npm view`
+// (the first 0.4.0 and 0.4.1 runs skipped every package for that reason), so
+// when this run follows a publish, wait for it. With nothing published, the
+// changesets step has already said so and the wait is skipped.
+const WAIT = process.env.ALIAS_WAIT_SECONDS ? Number(process.env.ALIAS_WAIT_SECONDS) : 0;
+async function seenOnNpm(spec) {
+  const until = Date.now() + WAIT * 1000;
+  for (;;) {
+    if (onNpm(spec)) return true;
+    if (Date.now() >= until) return false;
+    console.log(`waiting for ${spec} to show on npm…`);
+    await new Promise((done) => setTimeout(done, 20_000));
+  }
+}
+
 function walk(dir) {
   return readdirSync(dir).flatMap((name) => {
     const path = join(dir, name);
@@ -85,7 +100,7 @@ for (const dir of readdirSync(packagesDir)) {
   const { name, version } = manifest;
   const alias = rename(name);
 
-  if (!onNpm(`${name}@${version}`)) {
+  if (!(await seenOnNpm(`${name}@${version}`))) {
     console.log(`skip ${name}@${version}: not on npm under ${FROM_SCOPE} yet`);
     continue;
   }

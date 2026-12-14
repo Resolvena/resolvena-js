@@ -82,3 +82,5 @@ jobs:
         env:
           NODE_AUTH_TOKEN: ${{ secrets.LEGACY_NPM_TOKEN }}
           NPM_CONFIG_PROVENANCE: "true"
+          # Just published: wait up to 10 minutes for npm to show it.
+          ALIAS_WAIT_SECONDS: ${{ steps.changesets.outputs.published == 'true' && '600' || '0' }}
