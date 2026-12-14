@@ -6,7 +6,11 @@
 
 import { execFileSync } from "node:child_process";
 
-const ALLOWED = new Set(["scripts/publish-alias.mjs", "scripts/check-brand.mjs"]);
+const ALLOWED = new Set([
+  "scripts/check-brand.mjs",
+  "scripts/old-brand.mjs",
+  "scripts/publish-alias.mjs",
+]);
 // Written in pieces so that this file does not match itself.
 const pattern = ["go", "ya"].join("");
 
