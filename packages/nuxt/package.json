@@ -1,6 +1,6 @@
 {
   "name": "@resolvena/nuxt",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Nuxt module for the resolvena support messenger: the key from nuxt.config or the environment, the messenger in the browser, `useResolvena()` everywhere — server rendering included.",
   "license": "MIT",
   "author": "Resolvena",

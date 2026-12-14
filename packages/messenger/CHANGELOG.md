@@ -1,5 +1,11 @@
 # @resolvena/messenger
 
+## 0.4.1
+
+### Patch Changes
+
+- [#33](https://github.com/Resolvena/resolvena-js/pull/33) [`97dd439`](https://github.com/Resolvena/resolvena-js/commit/97dd439cbcb4410ba59cff8e1d91a7c0a03bbf60) Thanks [@amirmohsenasaran](https://github.com/amirmohsenasaran)! - The Resolvena logo at the top of each package's README, so it shows on npm.
+
 ## 0.4.0
 
 ### Minor Changes
