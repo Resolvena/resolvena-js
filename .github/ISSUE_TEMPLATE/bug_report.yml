@@ -6,7 +6,7 @@ body:
     id: package
     attributes:
       label: Package and version
-      placeholder: "@goya24/react 0.1.0"
+      placeholder: "@resolvena/react 0.1.0"
     validations:
       required: true
   - type: input
@@ -33,5 +33,5 @@ body:
     id: console
     attributes:
       label: Console output
-      description: Anything `[dastyar24]` or `@goya24/…` printed.
+      description: Anything `[dastyar24]` or `@resolvena/…` printed.
       render: text

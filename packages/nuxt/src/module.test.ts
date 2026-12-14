@@ -6,9 +6,20 @@ describe("resolveOptions()", () => {
     expect(
       resolveOptions(
         { key: "d24_pk_from_config", locale: "fa" },
-        { goya24: { key: "d24_pk_from_env" } },
+        { resolvena: { key: "d24_pk_from_env" } },
       ),
     ).toEqual({ key: "d24_pk_from_env", locale: "fa" });
+  });
+
+  it("carries launcher: false, from nuxt.config or from the environment", () => {
+    expect(resolveOptions({ key: "d24_pk_abc", launcher: false }, undefined)).toEqual({
+      key: "d24_pk_abc",
+      launcher: false,
+    });
+    expect(resolveOptions({ key: "d24_pk_abc" }, { resolvena: { launcher: false } })).toEqual({
+      key: "d24_pk_abc",
+      launcher: false,
+    });
   });
 
   it("works with nothing in runtime config", () => {

@@ -17,7 +17,7 @@ jobs:
   release:
     name: Version or publish
     runs-on: ubuntu-latest
-    if: github.repository == 'Goya-24/goya24-js'
+    if: github.repository == 'Resolvena/resolvena-js'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -33,23 +33,25 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      - name: Check the npm token
+      - name: Check the npm tokens
         # Fail here, in words, rather than four times inside the publish with
-        # a 404 that does not say "token". Prints who the token is and what
-        # it may publish; neither is a secret.
+        # a 404 that does not say "token". Prints who each token is; neither
+        # is a secret. NPM_TOKEN publishes @resolvena/*; LEGACY_NPM_TOKEN, of
+        # the npm account that owns the old package names, publishes those.
         run: |
-          # Shape only, never the value: an empty secret and a pasted newline
-          # both look like "invalid token" from the outside.
-          echo "secret length: ${#NPM_TOKEN}, starts with: ${NPM_TOKEN:0:4}, whitespace inside: $([[ "$NPM_TOKEN" =~ [[:space:]] ]] && echo yes || echo no)"
-          echo "token belongs to: $(npm whoami)"
-          echo "organizations:"; npm org ls goya24 --json || echo "(not a member of goya24, or the token cannot read it)"
+          for name in NPM_TOKEN LEGACY_NPM_TOKEN; do
+            token="${!name}"
+            # Shape only, never the value: an empty secret and a pasted newline
+            # both look like "invalid token" from the outside.
+            echo "$name length: ${#token}, starts with: ${token:0:4}, whitespace inside: $([[ "$token" =~ [[:space:]] ]] && echo yes || echo no)"
+            echo "$name belongs to: $(NODE_AUTH_TOKEN="$token" npm whoami)"
+          done
         env:
-          # setup-node wrote an npmrc that reads NODE_AUTH_TOKEN and pointed npm
-          # at it; a token under any other name is invisible to npm.
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
           NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+          LEGACY_NPM_TOKEN: ${{ secrets.LEGACY_NPM_TOKEN }}
 
       - name: Create the Version Packages PR, or publish
+        id: changesets
         # With pending changesets this opens/updates the versioning PR. With
         # none (that PR was just merged) it builds and publishes what changed,
         # signed with provenance, and tags the release.
@@ -66,3 +68,19 @@ jobs:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
           NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
           NPM_CONFIG_PROVENANCE: "true"
+
+      - name: Publish the same versions under the old package names
+        # Every @resolvena/* version on npm is also published under the names
+        # the SDK had before Resolvena (see scripts/publish-alias.mjs), built
+        # from the same commit. Runs after every push to main, not only
+        # after a publish: it skips what is already there and fills in any
+        # version an earlier run left out.
+        if: steps.changesets.outputs.hasChangesets == 'false'
+        run: |
+          [ -d packages/messenger/dist ] || pnpm build
+          node scripts/publish-alias.mjs
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.LEGACY_NPM_TOKEN }}
+          NPM_CONFIG_PROVENANCE: "true"
+          # Just published: wait up to 10 minutes for npm to show it.
+          ALIAS_WAIT_SECONDS: ${{ steps.changesets.outputs.published == 'true' && '600' || '0' }}

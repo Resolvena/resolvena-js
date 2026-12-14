@@ -1,9 +1,9 @@
 import * as react from 'react';
-import { ReactNode } from 'react';
-import { MessengerOptions, User } from '@goya24/messenger';
-export { Alignment, Locale, Messenger, MessengerEvent, MessengerEvents, MessengerOptions, MessengerState, Theme, User } from '@goya24/messenger';
+import { HTMLAttributes, ReactNode } from 'react';
+import { MessengerOptions, User, UpdateOptions, MountTarget, MessengerLook } from '@resolvena/messenger';
+export { Alignment, Locale, Messenger, MessengerEvent, MessengerEvents, MessengerLook, MessengerOptions, MessengerState, MountTarget, Theme, UpdateOptions, User } from '@resolvena/messenger';
 
-interface Goya24Props extends Omit<MessengerOptions, "key"> {
+interface ResolvenaProps extends Omit<MessengerOptions, "key"> {
     /** The workspace's public key, from Settings → Install. */
     workspaceKey: string;
     onReady?: () => void;
@@ -13,12 +13,27 @@ interface Goya24Props extends Omit<MessengerOptions, "key"> {
     onUnread?: (count: number) => void;
     onError?: (reason: string) => void;
 }
-interface Goya24Handle {
+interface ResolvenaHandle {
     open: () => void;
     close: () => void;
     toggle: () => void;
     /** Tell the messenger who is signed in. Prefer the `user` prop for a proven identity. */
     identify: (user: User) => void;
+    /**
+     * Move the messenger, or take our launcher away and bring it back, without
+     * reloading it — from a page deep under the provider that wants the bubble
+     * gone while it is on screen. The `launcher`, `alignment` and `padding`
+     * props do the same from where the messenger is mounted.
+     */
+    update: (options: UpdateOptions) => void;
+    /**
+     * Put the messenger in a block of the page — an element, or a selector —
+     * with an optional look for it. `<ResolvenaInline>` does this for you; this
+     * is for an element you render yourself. Safe before the messenger loads.
+     */
+    mount: (target: MountTarget, look?: MessengerLook) => void;
+    /** Give the block back: the messenger returns to a `data-resolvena-inline` block, else its corner. */
+    unmount: () => void;
     /** Whether the messenger has booted. */
     ready: boolean;
     isOpen: boolean;
@@ -26,28 +41,60 @@ interface Goya24Handle {
     unreadCount: number;
 }
 /**
- * Mounts the goya24 messenger for as long as it is rendered. Renders nothing
+ * Mounts the resolvena messenger for as long as it is rendered. Renders nothing
  * itself; the messenger lives in its own frame in the corner of the page.
  *
  * Put it once, in your root layout. To control it from your own buttons,
- * use `Goya24Provider` and `useGoya24()` instead.
+ * use `ResolvenaProvider` and `useResolvena()` instead.
  */
-declare function Goya24(props: Goya24Props): null;
+declare function Resolvena(props: ResolvenaProps): null;
 /**
- * The same as `<Goya24 />`, plus a context so any component underneath can
- * call `useGoya24()` to open the panel or read the unread count.
+ * The same as `<Resolvena />`, plus a context so any component underneath can
+ * call `useResolvena()` to open the panel or read the unread count.
  */
-declare function Goya24Provider({ children, ...props }: Goya24Props & {
+declare function ResolvenaProvider({ children, ...props }: ResolvenaProps & {
     children?: ReactNode;
 }): react.JSX.Element;
+interface ResolvenaInlineProps extends Omit<HTMLAttributes<HTMLDivElement>, "children"> {
+    /**
+     * How the messenger looks in this block. Compared by value, so an object
+     * written inline does not resend it on every render; a change restyles
+     * the messenger where it is, without reloading it.
+     */
+    look?: MessengerLook;
+    /**
+     * The block's height until your own CSS says otherwise, so the page does
+     * not jump when the messenger arrives. A number is px. Ignored when
+     * `style.height` is given; `null` leaves the height to your stylesheet
+     * (a `className` that sets one).
+     * @default 600
+     */
+    height?: number | string | null;
+}
 /**
- * Control the messenger from anywhere under a `Goya24Provider`.
+ * The messenger in a block of your page, rather than in its corner: open,
+ * filling the block, with no bubble and nothing to close it down to.
+ * Renders a `<div>` and hands it to the messenger once it is in the page.
+ * Needs a `<Resolvena>` or `<ResolvenaProvider>` somewhere in the app, which loads
+ * the messenger; the block works whichever renders first.
+ *
+ * A page has one messenger, so one block: the last one rendered takes it,
+ * and when it goes the messenger returns to a `data-resolvena-inline` element
+ * if the page has one, else to its corner.
  *
  * ```tsx
- * const { open, unreadCount } = useGoya24();
+ * <ResolvenaInline look={{ radius: 16, accent: "#7a4a2a", font: "lalezar" }} />
+ * ```
+ */
+declare function ResolvenaInline({ look, height, style, ...rest }: ResolvenaInlineProps): react.JSX.Element;
+/**
+ * Control the messenger from anywhere under a `ResolvenaProvider`.
+ *
+ * ```tsx
+ * const { open, unreadCount } = useResolvena();
  * <button onClick={open}>پشتیبانی {unreadCount > 0 && `(${unreadCount})`}</button>
  * ```
  */
-declare function useGoya24(): Goya24Handle;
+declare function useResolvena(): ResolvenaHandle;
 
-export { Goya24, type Goya24Handle, type Goya24Props, Goya24Provider, useGoya24 };
+export { Resolvena, type ResolvenaHandle, ResolvenaInline, type ResolvenaInlineProps, type ResolvenaProps, ResolvenaProvider, useResolvena };

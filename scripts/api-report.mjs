@@ -35,12 +35,12 @@ for (const [name, built] of PACKAGES) {
 
   if (check) {
     if (previous === current) {
-      console.log(`api-report: @goya24/${name} unchanged`);
+      console.log(`api-report: @resolvena/${name} unchanged`);
       continue;
     }
     failed = true;
     console.error(
-      `api-report: the public API of @goya24/${name} changed.\n` +
+      `api-report: the public API of @resolvena/${name} changed.\n` +
         `  If this is intended, run \`pnpm api\`, commit api/${name}.d.ts, and add a changeset\n` +
         `  that names the bump (a removed or narrowed export is a major).\n`,
     );

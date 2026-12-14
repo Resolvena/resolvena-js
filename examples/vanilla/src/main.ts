@@ -1,9 +1,11 @@
-import { load } from "@goya24/messenger";
+import { load } from "@resolvena/messenger";
 
 const messenger = load({
-  key: import.meta.env.VITE_GOYA24_KEY ?? "d24_pk_replace_me",
-  // Point at your own deployment while developing; leave out for goya24.com.
-  ...(import.meta.env.VITE_GOYA24_ORIGIN ? { origin: import.meta.env.VITE_GOYA24_ORIGIN } : {}),
+  key: import.meta.env.VITE_RESOLVENA_KEY ?? "d24_pk_replace_me",
+  // Point at your own deployment while developing; leave out for resolvena.com.
+  ...(import.meta.env.VITE_RESOLVENA_ORIGIN
+    ? { origin: import.meta.env.VITE_RESOLVENA_ORIGIN }
+    : {}),
   locale: "fa",
 });
 

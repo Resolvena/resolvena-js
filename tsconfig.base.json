@@ -19,9 +19,9 @@
     "noEmit": true,
     "baseUrl": ".",
     "paths": {
-      "@goya24/messenger": ["packages/messenger/src/index.ts"],
-      "@goya24/vue": ["packages/vue/src/index.ts"],
-      "@goya24/react": ["packages/react/src/index.tsx"]
+      "@resolvena/messenger": ["packages/messenger/src/index.ts"],
+      "@resolvena/vue": ["packages/vue/src/index.ts"],
+      "@resolvena/react": ["packages/react/src/index.tsx"]
     }
   }
 }

@@ -1,12 +1,14 @@
 import { createApp } from "vue";
-import { createGoya24 } from "@goya24/vue";
+import { createResolvena } from "@resolvena/vue";
 import App from "./App.vue";
 
 createApp(App)
   .use(
-    createGoya24({
-      key: import.meta.env.VITE_GOYA24_KEY ?? "d24_pk_replace_me",
-      ...(import.meta.env.VITE_GOYA24_ORIGIN ? { origin: import.meta.env.VITE_GOYA24_ORIGIN } : {}),
+    createResolvena({
+      key: import.meta.env.VITE_RESOLVENA_KEY ?? "d24_pk_replace_me",
+      ...(import.meta.env.VITE_RESOLVENA_ORIGIN
+        ? { origin: import.meta.env.VITE_RESOLVENA_ORIGIN }
+        : {}),
       locale: "fa",
     }),
   )

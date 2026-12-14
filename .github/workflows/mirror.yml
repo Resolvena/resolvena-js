@@ -1,0 +1,91 @@
+name: Mirror
+
+# Keeps a copy of this repository in the organization of the SDK's previous
+# brand, in that brand: after every push to main, scripts/mirror-old-brand.mjs
+# turns this commit's files into the copy's (package names, links, logo) and
+# the result goes to the copy's main as one commit. Issues, PRs and releases
+# stay here.
+#
+# Setup, once:
+#   1. Create the mirror repository (the MIRROR_REPO variable below names it)
+#      and turn GitHub Actions off in it, so CI does not run twice.
+#   2. Add a deploy key with write access to the mirror; store its private key
+#      here as the secret MIRROR_DEPLOY_KEY.
+#   3. Set the repository variable MIRROR_REPO to the mirror's owner/name.
+#   4. Put the old brand's logo in the mirror at assets/icon.png. The sync
+#      never overwrites it.
+#
+# Run by hand with `reset` set to one of the mirror's commits to start its main
+# again from there (force-pushed), and to delete every other branch and every
+# tag of this repository's package scope from the mirror.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      reset:
+        description: "Start the mirror's main again from this commit of the mirror (and delete its other branches)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mirror
+  cancel-in-progress: false
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    if: github.repository == 'Resolvena/resolvena-js' && vars.MIRROR_REPO != ''
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - name: Clone ${{ vars.MIRROR_REPO }}
+        run: |
+          install -m 600 /dev/null ~/key
+          printf '%s\n' "$MIRROR_DEPLOY_KEY" > ~/key
+          echo "GIT_SSH_COMMAND=ssh -i $HOME/key -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new" >> "$GITHUB_ENV"
+          export GIT_SSH_COMMAND="ssh -i $HOME/key -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
+          git clone --quiet --branch main "git@github.com:${MIRROR_REPO}.git" "$RUNNER_TEMP/mirror"
+          if [ -n "$RESET" ]; then git -C "$RUNNER_TEMP/mirror" reset --hard "$RESET"; fi
+        env:
+          MIRROR_DEPLOY_KEY: ${{ secrets.MIRROR_DEPLOY_KEY }}
+          MIRROR_REPO: ${{ vars.MIRROR_REPO }}
+          RESET: ${{ inputs.reset }}
+
+      - name: Sync and push
+        run: |
+          subject="$(node scripts/mirror-old-brand.mjs . "$RUNNER_TEMP/mirror")"
+          cd "$RUNNER_TEMP/mirror"
+          git add -A
+          if git diff --cached --quiet && [ -z "$RESET" ]; then
+            echo "Nothing to sync."
+            exit 0
+          fi
+          git -c user.name="github-actions[bot]" \
+            -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit --quiet --allow-empty -m "$subject" -m "Sync of ${GITHUB_SHA::7}."
+          if [ -n "$RESET" ]; then
+            git push --force origin main
+            # Every other branch, and the new scope's tags, came from the exact
+            # mirror this sync replaced.
+            git ls-remote --heads --tags origin |
+              awk '{print $2}' |
+              grep -v -e '^refs/heads/main$' -e '\^{}$' |
+              grep -E "^refs/heads/|^refs/tags/@${SCOPE}/" |
+              xargs -r git push --quiet origin --delete
+          else
+            git push origin main
+          fi
+        env:
+          RESET: ${{ inputs.reset }}
+          SCOPE: resolvena

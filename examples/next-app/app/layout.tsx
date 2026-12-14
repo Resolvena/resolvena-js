@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Providers } from "./providers";
 
-export const metadata = { title: "goya24 — Next.js example" };
+export const metadata = { title: "resolvena — Next.js example" };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
