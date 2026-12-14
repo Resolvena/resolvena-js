@@ -1,3 +1,5 @@
+<p><img src="https://github.com/Resolvena/resolvena-js/raw/main/assets/icon.png" width="64" alt="Resolvena"></p>
+
 # @resolvena/nuxt
 
 Nuxt 3 module for the [resolvena](https://resolvena.com) support messenger.

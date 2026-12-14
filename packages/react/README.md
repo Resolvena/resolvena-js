@@ -1,3 +1,5 @@
+<p><img src="https://github.com/Resolvena/resolvena-js/raw/main/assets/icon.png" width="64" alt="Resolvena"></p>
+
 # @resolvena/react
 
 The [resolvena](https://resolvena.com) support messenger for React and Next.js. A component that mounts it, a provider and a hook that control it. ~1.3 kB on top of `@resolvena/messenger`.
