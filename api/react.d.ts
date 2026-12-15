@@ -1,7 +1,7 @@
 import * as react from 'react';
 import { HTMLAttributes, ReactNode } from 'react';
-import { MessengerOptions, User, UpdateOptions, MountTarget, MessengerLook } from '@resolvena/messenger';
-export { Alignment, Locale, Messenger, MessengerEvent, MessengerEvents, MessengerLook, MessengerOptions, MessengerState, MountTarget, Theme, UpdateOptions, User } from '@resolvena/messenger';
+import { MessengerOptions, User, UpdateOptions, MountTarget, MessengerLook, HeadlessConversation, ConversationMessage, HeadlessMessenger } from '@resolvena/messenger';
+export { Alignment, ConversationEvent, ConversationEvents, ConversationMessage, HeadlessConversation, HeadlessError, HeadlessMessenger, HeadlessOptions, Locale, Messenger, MessengerEvent, MessengerEvents, MessengerLook, MessengerOptions, MessengerState, MountTarget, Theme, UpdateOptions, User } from '@resolvena/messenger';
 
 interface ResolvenaProps extends Omit<MessengerOptions, "key"> {
     /** The workspace's public key, from Settings → Install. */
@@ -96,5 +96,72 @@ declare function ResolvenaInline({ look, height, style, ...rest }: ResolvenaInli
  * ```
  */
 declare function useResolvena(): ResolvenaHandle;
+interface UseHeadlessOptions {
+    /** The workspace's public key, from Settings → Install. */
+    workspaceKey: string;
+    /** Where the messenger is served from. Defaults to `https://resolvena.com`. */
+    origin?: string;
+    /** The signed-in customer; with `id` and `hash` the identity is proven. */
+    user?: User;
+}
+/**
+ * Connect a visitor for your own chat window (no frame, no bubble). Renders
+ * nothing; hand `chat` to `useConversation`. Reconnects when the key, the
+ * origin or the signed-in user's id changes.
+ */
+declare function useHeadless(options: UseHeadlessOptions): {
+    chat: HeadlessMessenger | null;
+    error: (Error & {
+        code?: string;
+    }) | null;
+};
+interface UseConversation {
+    /** The open conversation, once it is. */
+    conversation: HeadlessConversation | null;
+    /** The messages so far, oldest first. */
+    messages: ConversationMessage[];
+    /** The assistant's answer while it is being written, or null. */
+    draft: {
+        turnId: string;
+        text: string;
+    } | null;
+    /** The assistant is working (a tool's name at most). */
+    thinking: {
+        kind: string | null;
+        tool: string | null;
+    } | null;
+    /** A teammate is writing: their name (or null when unnamed); undefined when nobody is. */
+    typing: {
+        name: string | null;
+    } | undefined;
+    /** `open`, `escalated`, `assigned` or `closed`, and the expected wait for a person in seconds. */
+    state: {
+        state: string;
+        replyEta: number | null;
+    };
+    /** The last error event (`turn_failed`) or refusal. */
+    error: {
+        code: string;
+    } | null;
+    send: (text: string, options?: {
+        attachments?: Array<{
+            key: string;
+            name?: string;
+        }>;
+    }) => Promise<void>;
+    /** Call from the input's onChange. */
+    typingPulse: () => void;
+}
+/**
+ * The conversation as React state: messages, the answer as it is written,
+ * thinking, a teammate typing, its state — and `send`. Opens the one named,
+ * else the visitor's latest open one, else a new one.
+ *
+ * ```tsx
+ * const { chat } = useHeadless({ workspaceKey: "d24_pk_…" });
+ * const { messages, draft, typing, send, typingPulse } = useConversation(chat);
+ * ```
+ */
+declare function useConversation(chat: HeadlessMessenger | null, conversationId?: string): UseConversation;
 
-export { Resolvena, type ResolvenaHandle, ResolvenaInline, type ResolvenaInlineProps, type ResolvenaProps, ResolvenaProvider, useResolvena };
+export { Resolvena, type ResolvenaHandle, ResolvenaInline, type ResolvenaInlineProps, type ResolvenaProps, ResolvenaProvider, type UseConversation, type UseHeadlessOptions, useConversation, useHeadless, useResolvena };

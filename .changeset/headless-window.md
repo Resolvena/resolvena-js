@@ -1,0 +1,6 @@
+---
+"@resolvena/messenger": minor
+"@resolvena/react": minor
+---
+
+Your own chat window: `connect()` in `@resolvena/messenger` loads the headless core (`headless.js`) and hands back a client with the conversation as events (`message`, `stream`, `thinking`, `typing`, `state`, `error`) and `send`, `typing`, `upload`, `markRead`, `react`, `rate`. `@resolvena/react` adds `useHeadless()` and `useConversation()`. The messenger itself now also emits `message` and `typing`.

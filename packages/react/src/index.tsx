@@ -10,7 +10,11 @@ import {
   type ReactNode,
 } from "react";
 import {
+  connect,
   load,
+  type ConversationMessage,
+  type HeadlessConversation,
+  type HeadlessMessenger,
   type Messenger,
   type MessengerLook,
   type MessengerOptions,
@@ -21,6 +25,13 @@ import {
 
 export type {
   Alignment,
+  ConversationEvent,
+  ConversationEvents,
+  ConversationMessage,
+  HeadlessConversation,
+  HeadlessError,
+  HeadlessMessenger,
+  HeadlessOptions,
   Locale,
   Messenger,
   MessengerEvent,
@@ -346,4 +357,161 @@ export function useResolvena(): ResolvenaHandle {
     throw new Error("useResolvena() must be used under a <ResolvenaProvider>.");
   }
   return handle;
+}
+
+// ── headless: your own chat window ─────────────────────────────────────────
+
+export interface UseHeadlessOptions {
+  /** The workspace's public key, from Settings → Install. */
+  workspaceKey: string;
+  /** Where the messenger is served from. Defaults to `https://resolvena.com`. */
+  origin?: string;
+  /** The signed-in customer; with `id` and `hash` the identity is proven. */
+  user?: User;
+}
+
+/**
+ * Connect a visitor for your own chat window (no frame, no bubble). Renders
+ * nothing; hand `chat` to `useConversation`. Reconnects when the key, the
+ * origin or the signed-in user's id changes.
+ */
+export function useHeadless(options: UseHeadlessOptions): {
+  chat: HeadlessMessenger | null;
+  error: (Error & { code?: string }) | null;
+} {
+  const [chat, setChat] = useState<HeadlessMessenger | null>(null);
+  const [error, setError] = useState<(Error & { code?: string }) | null>(null);
+  const userRef = useRef(options.user);
+  userRef.current = options.user;
+  const who = options.user?.id ?? null;
+  useEffect(() => {
+    let gone = false;
+    let made: HeadlessMessenger | null = null;
+    setChat(null);
+    setError(null);
+    connect({
+      key: options.workspaceKey,
+      ...(options.origin ? { origin: options.origin } : {}),
+      ...(userRef.current ? { user: userRef.current } : {}),
+    }).then(
+      (client) => {
+        made = client;
+        if (gone) client.disconnect();
+        else setChat(client);
+      },
+      (e: Error & { code?: string }) => {
+        if (!gone) setError(e);
+      },
+    );
+    return () => {
+      gone = true;
+      made?.disconnect();
+    };
+  }, [options.workspaceKey, options.origin, who]);
+  return { chat, error };
+}
+
+export interface UseConversation {
+  /** The open conversation, once it is. */
+  conversation: HeadlessConversation | null;
+  /** The messages so far, oldest first. */
+  messages: ConversationMessage[];
+  /** The assistant's answer while it is being written, or null. */
+  draft: { turnId: string; text: string } | null;
+  /** The assistant is working (a tool's name at most). */
+  thinking: { kind: string | null; tool: string | null } | null;
+  /** A teammate is writing: their name (or null when unnamed); undefined when nobody is. */
+  typing: { name: string | null } | undefined;
+  /** `open`, `escalated`, `assigned` or `closed`, and the expected wait for a person in seconds. */
+  state: { state: string; replyEta: number | null };
+  /** The last error event (`turn_failed`) or refusal. */
+  error: { code: string } | null;
+  send: (
+    text: string,
+    options?: { attachments?: Array<{ key: string; name?: string }> },
+  ) => Promise<void>;
+  /** Call from the input's onChange. */
+  typingPulse: () => void;
+}
+
+/**
+ * The conversation as React state: messages, the answer as it is written,
+ * thinking, a teammate typing, its state — and `send`. Opens the one named,
+ * else the visitor's latest open one, else a new one.
+ *
+ * ```tsx
+ * const { chat } = useHeadless({ workspaceKey: "d24_pk_…" });
+ * const { messages, draft, typing, send, typingPulse } = useConversation(chat);
+ * ```
+ */
+export function useConversation(
+  chat: HeadlessMessenger | null,
+  conversationId?: string,
+): UseConversation {
+  const [conversation, setConversation] = useState<HeadlessConversation | null>(null);
+  const [messages, setMessages] = useState<ConversationMessage[]>([]);
+  const [draft, setDraft] = useState<UseConversation["draft"]>(null);
+  const [thinking, setThinking] = useState<UseConversation["thinking"]>(null);
+  const [typing, setTyping] = useState<UseConversation["typing"]>(undefined);
+  const [state, setState] = useState<UseConversation["state"]>({ state: "open", replyEta: null });
+  const [error, setError] = useState<UseConversation["error"]>(null);
+
+  useEffect(() => {
+    if (!chat) return;
+    let gone = false;
+    let opened: HeadlessConversation | null = null;
+    const offs: Array<() => void> = [];
+    chat.open(conversationId).then(
+      (c) => {
+        opened = c;
+        if (gone) {
+          c.close();
+          return;
+        }
+        setConversation(c);
+        setMessages([...c.messages]);
+        setState({ state: c.state, replyEta: null });
+        offs.push(
+          c.on("message", (m) => {
+            setMessages([...c.messages]);
+            if (m.author === "agent") setDraft(null);
+          }),
+          c.on("message:updated", () => setMessages([...c.messages])),
+          c.on("message:deleted", () => setMessages([...c.messages])),
+          c.on("stream", ({ turnId, text }) => setDraft({ turnId, text })),
+          c.on("thinking", ({ active, kind, tool }) => setThinking(active ? { kind, tool } : null)),
+          c.on("typing", ({ typing: on, name }) => setTyping(on ? { name } : undefined)),
+          c.on("state", (s) => setState(s)),
+          c.on("error", (e) => {
+            setError(e);
+            setDraft(null);
+          }),
+        );
+      },
+      (e: Error & { code?: string }) => {
+        if (!gone) setError({ code: e.code ?? e.message });
+      },
+    );
+    return () => {
+      gone = true;
+      for (const off of offs) off();
+      opened?.close();
+      setConversation(null);
+      setMessages([]);
+      setDraft(null);
+      setThinking(null);
+      setTyping(undefined);
+    };
+  }, [chat, conversationId]);
+
+  const send = useCallback<UseConversation["send"]>(
+    async (text, options) => {
+      if (!conversation) throw new Error("@resolvena/react: the conversation is not open yet");
+      await conversation.send(text, options);
+    },
+    [conversation],
+  );
+  const typingPulse = useCallback(() => conversation?.typing(), [conversation]);
+
+  return { conversation, messages, draft, thinking, typing, state, error, send, typingPulse };
 }
