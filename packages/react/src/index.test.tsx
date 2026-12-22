@@ -34,6 +34,7 @@ function fakeMessenger() {
     update: vi.fn(),
     mount: vi.fn(),
     unmount: vi.fn(),
+    logout: vi.fn(() => Promise.resolve()),
     destroy: vi.fn(),
     getState: () => ({ ...state }),
     ready: Promise.resolve(),
@@ -87,6 +88,7 @@ describe("<Resolvena />", () => {
         alignment="left"
         padding={{ x: 24 }}
         user={{ id: "u1", hash: "h1", name: "Sara" }}
+        userToken="jwt.for.sara"
       />,
     );
     expect(container).toBeEmptyDOMElement();
@@ -99,7 +101,16 @@ describe("<Resolvena />", () => {
       alignment: "left",
       padding: { x: 24 },
       user: { id: "u1", hash: "h1", name: "Sara" },
+      userToken: "jwt.for.sara",
     });
+  });
+
+  it("reloads when the JWT changes, so the new proven identity is there at boot", () => {
+    const { rerender } = render(<Resolvena workspaceKey="d24_pk_abc" userToken="jwt.one" />);
+    rerender(<Resolvena workspaceKey="d24_pk_abc" userToken="jwt.two" />);
+    expect(messenger.destroy).toHaveBeenCalledOnce();
+    expect(load).toHaveBeenCalledTimes(2);
+    expect(load).toHaveBeenLastCalledWith({ key: "d24_pk_abc", userToken: "jwt.two" });
   });
 
   it("passes launcher={false} on, and says nothing when it is left alone", () => {
@@ -267,6 +278,20 @@ describe("useResolvena()", () => {
     screen.getByText("app page").click();
     expect(messenger.update).toHaveBeenCalledWith({ launcher: false });
     expect(load).toHaveBeenCalledOnce();
+  });
+
+  it("ends a verified session with logout()", async () => {
+    function SignOut() {
+      const { logout } = useResolvena();
+      return <button onClick={() => void logout()}>sign out</button>;
+    }
+    render(
+      <ResolvenaProvider workspaceKey="d24_pk_abc" userToken="jwt.for.sara">
+        <SignOut />
+      </ResolvenaProvider>,
+    );
+    screen.getByText("sign out").click();
+    expect(messenger.logout).toHaveBeenCalledOnce();
   });
 
   it("throws outside a provider, with a sentence that says what to do", () => {
