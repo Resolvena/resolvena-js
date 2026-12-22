@@ -25,6 +25,7 @@ function fakeMessenger() {
     unmount: vi.fn(() => {
       state.inline = false;
     }),
+    logout: vi.fn(() => Promise.resolve()),
     destroy: vi.fn(),
     getState: () => ({ ...state }),
     ready: Promise.resolve(),
@@ -98,6 +99,16 @@ describe("createResolvena()", () => {
     wrapper.unmount();
   });
 
+  it("carries userToken through to the messenger", () => {
+    const wrapper = mount(Button, {
+      global: {
+        plugins: [createResolvena({ key: "d24_pk_abc", userToken: "jwt.for.sara" })],
+      },
+    });
+    expect(load).toHaveBeenCalledWith({ key: "d24_pk_abc", userToken: "jwt.for.sara" });
+    wrapper.unmount();
+  });
+
   it("mirrors the state reactively and controls the messenger", async () => {
     const wrapper = mount(Button, {
       global: { plugins: [createResolvena({ key: "d24_pk_abc" })] },
@@ -164,6 +175,37 @@ describe("the handle", () => {
       unread: 0,
       inline: false,
     });
+  });
+
+  it("ends a verified session with logout(), including from a setup() before mount", async () => {
+    const SignOut = defineComponent({
+      setup() {
+        const resolvena = useResolvena();
+        void resolvena.logout();
+        return () => h("span");
+      },
+    });
+    const wrapper = mount(SignOut, {
+      global: { plugins: [createResolvena({ key: "d24_pk_abc", userToken: "jwt.for.sara" })] },
+    });
+    await Promise.resolve();
+    expect(messenger.logout).toHaveBeenCalledOnce();
+    expect(wrapper.vm.$resolvena.state.value).toEqual({
+      ready: false,
+      open: false,
+      unread: 0,
+      inline: false,
+    });
+    wrapper.unmount();
+  });
+
+  it("resolves logout() after destroy(), rather than leaving the caller waiting", async () => {
+    const wrapper = mount(Button, {
+      global: { plugins: [createResolvena({ key: "d24_pk_abc" })] },
+    });
+    wrapper.vm.$resolvena.destroy();
+    await expect(wrapper.vm.$resolvena.logout()).resolves.toBeUndefined();
+    expect(messenger.logout).not.toHaveBeenCalled();
   });
 
   it("update() moves the messenger already there, including from a setup() before mount", () => {
