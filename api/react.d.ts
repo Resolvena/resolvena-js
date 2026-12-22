@@ -106,13 +106,28 @@ interface UseHeadlessOptions {
     workspaceKey: string;
     /** Where the messenger is served from. Defaults to `https://resolvena.com`. */
     origin?: string;
-    /** The signed-in customer; with `id` and `hash` the identity is proven. */
+    /**
+     * The signed-in customer. Prefer a JWT (`userToken`, or `user.token`).
+     * The legacy HMAC (`id` + `hash`) still proves the id alone.
+     *
+     * Sign on your server. Never put the signing key in browser code.
+     */
     user?: User;
+    /**
+     * A JWT (HS256) your server signed for the signed-in customer. Takes
+     * precedence over the legacy HMAC `user` (`id` + `hash`) and over
+     * `user.token`. Changing it reconnects.
+     *
+     * Sign it on your server with the key from Settings → Install. Never
+     * put that key in browser or app-bundle code.
+     */
+    userToken?: string;
 }
 /**
  * Connect a visitor for your own chat window (no frame, no bubble). Renders
  * nothing; hand `chat` to `useConversation`. Reconnects when the key, the
- * origin or the signed-in user's id changes.
+ * origin, the signed-in user's id, or the JWT (`userToken` / `user.token`)
+ * changes.
  */
 declare function useHeadless(options: UseHeadlessOptions): {
     chat: HeadlessMessenger | null;
@@ -163,7 +178,7 @@ interface UseConversation {
  * else the visitor's latest open one, else a new one.
  *
  * ```tsx
- * const { chat } = useHeadless({ workspaceKey: "d24_pk_…" });
+ * const { chat } = useHeadless({ workspaceKey: "d24_pk_…", userToken });
  * const { messages, draft, typing, send, typingPulse } = useConversation(chat);
  * ```
  */

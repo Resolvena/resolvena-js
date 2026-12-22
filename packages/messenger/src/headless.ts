@@ -37,16 +37,28 @@ function loadCore(origin: string): Promise<LoaderApi> {
   return pending;
 }
 
-function signed(user: User | undefined): Record<string, unknown> | undefined {
-  if (!user) return undefined;
+/** A JWT the headless core should boot with, or empty when there is none. */
+function tokenOf(value: unknown): string {
+  return typeof value === "string" ? value.trim() : "";
+}
+
+function signed(user: User | undefined, userToken?: string): Record<string, unknown> | undefined {
+  const token = tokenOf(userToken) || tokenOf(user?.token);
+  if (!user && !token) return undefined;
   const out: Record<string, unknown> = {};
-  if (user.id !== undefined) out.id = String(user.id);
-  if (user.hash) out.hash = user.hash;
-  if (user.email) out.email = user.email;
-  if (user.name) out.name = user.name;
-  if (user.phone) out.phone = user.phone;
-  if (user.plan) out.plan = user.plan;
-  if (user.traits && Object.keys(user.traits).length) out.traits = user.traits;
+  if (user) {
+    if (user.id !== undefined) out.id = String(user.id);
+    if (user.hash) out.hash = user.hash;
+    if (user.email) out.email = user.email;
+    if (user.name) out.name = user.name;
+    if (user.phone) out.phone = user.phone;
+    if (user.plan) out.plan = user.plan;
+    if (user.traits && Object.keys(user.traits).length) out.traits = user.traits;
+  }
+  // JWT first: the core reads `user.token` as `userToken` on boot. A
+  // top-level `userToken` wins over `user.token`; profile fields still ride
+  // along as claims when there is no proven identity.
+  if (token) out.token = token;
   return out;
 }
 
@@ -62,7 +74,7 @@ function signed(user: User | undefined): Record<string, unknown> | undefined {
  * your window share one history.
  *
  * ```ts
- * const chat = await connect({ key: "d24_pk_…" });
+ * const chat = await connect({ key: "d24_pk_…", userToken: tokenFromYourServer });
  * const conversation = await chat.open();
  * conversation.on("message", (m) => draw(m));
  * conversation.on("stream", ({ turnId, text }) => drawDraft(turnId, text));
@@ -92,5 +104,9 @@ export async function connect(options: HeadlessOptions): Promise<HeadlessMesseng
     );
   }
   const api = await loadCore(origin);
-  return (await api.connect!({ key, origin, user: signed(options.user) })) as HeadlessMessenger;
+  return (await api.connect!({
+    key,
+    origin,
+    user: signed(options.user, options.userToken),
+  })) as HeadlessMessenger;
 }

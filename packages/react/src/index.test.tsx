@@ -549,6 +549,48 @@ describe("useHeadless", () => {
     expect(chat.disconnect).toHaveBeenCalled();
   });
 
+  it("passes userToken through, and reconnects when it changes", async () => {
+    const first = fakeChat(fakeConversation());
+    const second = fakeChat(fakeConversation());
+    connect.mockResolvedValueOnce(first).mockResolvedValueOnce(second);
+    const { result, rerender } = renderHook(
+      ({ userToken }) => useHeadless({ workspaceKey: "d24_pk_abc", userToken }),
+      { initialProps: { userToken: "jwt.one" } },
+    );
+    await act(async () => {});
+    expect(result.current.chat).toBe(first);
+    expect(connect).toHaveBeenCalledWith({ key: "d24_pk_abc", userToken: "jwt.one" });
+
+    rerender({ userToken: "jwt.two" });
+    await act(async () => {});
+    expect(first.disconnect).toHaveBeenCalled();
+    expect(result.current.chat).toBe(second);
+    expect(connect).toHaveBeenLastCalledWith({ key: "d24_pk_abc", userToken: "jwt.two" });
+  });
+
+  it("reconnects when user.token changes", async () => {
+    const first = fakeChat(fakeConversation());
+    const second = fakeChat(fakeConversation());
+    connect.mockResolvedValueOnce(first).mockResolvedValueOnce(second);
+    const { rerender } = renderHook(
+      ({ token }) => useHeadless({ workspaceKey: "d24_pk_abc", user: { token } }),
+      { initialProps: { token: "jwt.one" } },
+    );
+    await act(async () => {});
+    expect(connect).toHaveBeenCalledWith({
+      key: "d24_pk_abc",
+      user: { token: "jwt.one" },
+    });
+
+    rerender({ token: "jwt.two" });
+    await act(async () => {});
+    expect(first.disconnect).toHaveBeenCalled();
+    expect(connect).toHaveBeenLastCalledWith({
+      key: "d24_pk_abc",
+      user: { token: "jwt.two" },
+    });
+  });
+
   it("gives the refusal back as `error`", async () => {
     connect.mockRejectedValue(
       Object.assign(new Error("workspace_not_found"), { code: "workspace_not_found" }),

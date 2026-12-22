@@ -378,10 +378,12 @@ Every call made before the messenger is ready is queued and runs in order once i
 
 Want the conversation to look entirely like your site? `connect()` gives you the messenger without its face: no frame and no bubble, only the conversation as events. You draw the list, the composer and the typing dots. The core (`headless.js`) is served by resolvena like the messenger itself, so fixes reach your site without a redeploy. The visitor is the messenger's own on your site, so pages with the messenger and pages with your window share one history.
 
+**JWT (HS256) is the recommended way to prove who is signed in**, the same as for the messenger. Fetch `userToken` from your own authenticated backend and pass it to `connect()`; the headless core sends it as `user.token` on boot. **JWT signing must happen only on your backend** — never put `identity_secret` in client or browser code, a mobile app bundle, a public env var, or a git repository. The legacy HMAC (`user.id` + `user.hash`) still works; if both a JWT and a legacy `user` are given, the JWT wins.
+
 ```ts
 import { connect } from "@resolvena/messenger";
 
-const chat = await connect({ key: "d24_pk_…", user: { id, hash } });
+const chat = await connect({ key: "d24_pk_…", userToken: tokenFromYourServer });
 const conversation = await chat.open(); // the latest open one, or a new one
 
 conversation.on("message", (m) => draw(m)); // each message once
@@ -401,8 +403,8 @@ In React:
 ```tsx
 import { useConversation, useHeadless } from "@resolvena/react";
 
-function Support() {
-  const { chat, error } = useHeadless({ workspaceKey: "d24_pk_…" });
+function Support({ userToken }: { userToken: string }) {
+  const { chat, error } = useHeadless({ workspaceKey: "d24_pk_…", userToken });
   const { messages, draft, thinking, typing, send, typingPulse } = useConversation(chat);
   // …your own components
 }

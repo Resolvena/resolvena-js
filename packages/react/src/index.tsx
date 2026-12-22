@@ -385,14 +385,29 @@ export interface UseHeadlessOptions {
   workspaceKey: string;
   /** Where the messenger is served from. Defaults to `https://resolvena.com`. */
   origin?: string;
-  /** The signed-in customer; with `id` and `hash` the identity is proven. */
+  /**
+   * The signed-in customer. Prefer a JWT (`userToken`, or `user.token`).
+   * The legacy HMAC (`id` + `hash`) still proves the id alone.
+   *
+   * Sign on your server. Never put the signing key in browser code.
+   */
   user?: User;
+  /**
+   * A JWT (HS256) your server signed for the signed-in customer. Takes
+   * precedence over the legacy HMAC `user` (`id` + `hash`) and over
+   * `user.token`. Changing it reconnects.
+   *
+   * Sign it on your server with the key from Settings → Install. Never
+   * put that key in browser or app-bundle code.
+   */
+  userToken?: string;
 }
 
 /**
  * Connect a visitor for your own chat window (no frame, no bubble). Renders
  * nothing; hand `chat` to `useConversation`. Reconnects when the key, the
- * origin or the signed-in user's id changes.
+ * origin, the signed-in user's id, or the JWT (`userToken` / `user.token`)
+ * changes.
  */
 export function useHeadless(options: UseHeadlessOptions): {
   chat: HeadlessMessenger | null;
@@ -402,7 +417,12 @@ export function useHeadless(options: UseHeadlessOptions): {
   const [error, setError] = useState<(Error & { code?: string }) | null>(null);
   const userRef = useRef(options.user);
   userRef.current = options.user;
+  const tokenRef = useRef(options.userToken);
+  tokenRef.current = options.userToken;
   const who = options.user?.id ?? null;
+  // A JWT is part of the boot: a new token (or none, after sign-out) is a
+  // different proven identity, so the client connects again.
+  const token = options.userToken ?? options.user?.token ?? null;
   useEffect(() => {
     let gone = false;
     let made: HeadlessMessenger | null = null;
@@ -411,6 +431,7 @@ export function useHeadless(options: UseHeadlessOptions): {
     connect({
       key: options.workspaceKey,
       ...(options.origin ? { origin: options.origin } : {}),
+      ...(tokenRef.current ? { userToken: tokenRef.current } : {}),
       ...(userRef.current ? { user: userRef.current } : {}),
     }).then(
       (client) => {
@@ -426,7 +447,7 @@ export function useHeadless(options: UseHeadlessOptions): {
       gone = true;
       made?.disconnect();
     };
-  }, [options.workspaceKey, options.origin, who]);
+  }, [options.workspaceKey, options.origin, who, token]);
   return { chat, error };
 }
 
@@ -459,7 +480,7 @@ export interface UseConversation {
  * else the visitor's latest open one, else a new one.
  *
  * ```tsx
- * const { chat } = useHeadless({ workspaceKey: "d24_pk_…" });
+ * const { chat } = useHeadless({ workspaceKey: "d24_pk_…", userToken });
  * const { messages, draft, typing, send, typingPulse } = useConversation(chat);
  * ```
  */

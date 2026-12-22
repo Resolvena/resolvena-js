@@ -12,11 +12,12 @@ export type Alignment = "left" | "right";
 /**
  * Who is signed in on your site.
  *
- * The recommended proof is a JWT (`userToken` on `load()`, or `token` here):
- * your server signs it with the signing key from Settings → Install, and
- * every field in a valid token is stored as verified. The legacy HMAC
- * (`id` + `hash`) still proves the id alone. Without either, the details
- * are sent as a **claim** — useful, but the inbox marks it as one.
+ * The recommended proof is a JWT (`userToken` on `load()` / `connect()`, or
+ * `token` here): your server signs it with the signing key from Settings →
+ * Install, and every field in a valid token is stored as verified. The
+ * legacy HMAC (`id` + `hash`) still proves the id alone. Without either,
+ * the details are sent as a **claim** — useful, but the inbox marks it as
+ * one.
  *
  * Sign on your server. Never put the signing key in browser code.
  */
@@ -26,7 +27,7 @@ export interface User {
   /**
    * A JWT (HS256) your server signed for this customer. The loader reads
    * `token` inside `data-user` when `data-user-token` is not set; prefer
-   * `userToken` on `load()`.
+   * `userToken` on `load()` or `connect()`.
    */
   token?: string;
   /**
@@ -322,11 +323,23 @@ export interface HeadlessOptions {
   /** Where the messenger is served from. Defaults to `https://resolvena.com`. */
   origin?: string;
   /**
-   * The signed-in customer. With `id` and `hash` (HMAC-SHA256 of `id` with
-   * your signing key, computed server-side) the identity is proven; without
-   * them the details are a claim.
+   * The signed-in customer. Prefer a JWT (`userToken`, or `user.token`):
+   * every field in a valid token is stored as verified. The legacy HMAC
+   * (`id` + `hash`) still proves the id alone and remains backward
+   * compatible. Without either, the details are a claim.
+   *
+   * Sign on your server. Never put the signing key in browser code.
    */
   user?: User;
+  /**
+   * A JWT (HS256) your server signed for the signed-in customer. Forwarded
+   * to the headless core as `user.token`. Takes precedence over the legacy
+   * HMAC `user` (`id` + `hash`) and over `user.token`.
+   *
+   * Sign it on your server with the key from Settings → Install. Never
+   * put that key in browser or app-bundle code.
+   */
+  userToken?: string;
 }
 
 /** A conversation's events (`conversation.on(name, handler)`). */
@@ -399,14 +412,19 @@ export interface HeadlessMessenger {
    */
   readonly workspace: { name: string; [setting: string]: unknown };
   readonly agent: { name: string; role: string; avatarUrl?: string | null };
+  /** The visitor as the server has them after boot (id, name, verified fields, …). */
+  readonly contact: Record<string, unknown>;
   /** The visitor's conversations, newest first. */
   conversations(): Promise<HeadlessConversationSummary[]>;
   /** The conversation named, else the latest open one, else a new one. One at a time. */
   open(conversationId?: string): Promise<HeadlessConversation>;
   /** A new conversation, made when its first message is sent. */
   start(): HeadlessConversation;
-  /** More about the visitor, as a claim. A proven identity goes in `connect({ user })`. */
-  identify(user: Omit<User, "id" | "hash">): Promise<void>;
+  /**
+   * More about the visitor, as a claim. A proven identity goes in
+   * `connect({ userToken })` (or the legacy `connect({ user })`).
+   */
+  identify(user: Omit<User, "id" | "hash" | "token">): Promise<void>;
   /** A file for `send(text, { attachments: [file] })`. */
   upload(
     file: Blob,

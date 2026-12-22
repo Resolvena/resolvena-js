@@ -56,6 +56,43 @@ describe("connect()", () => {
     });
   });
 
+  it("forwards a JWT from userToken as user.token", async () => {
+    const api = arrive();
+    await connect({ key: "d24_pk_abc", userToken: "  jwt.for.sara  " });
+    expect(api.connect).toHaveBeenCalledWith({
+      key: "d24_pk_abc",
+      origin: "https://resolvena.com",
+      user: { token: "jwt.for.sara" },
+    });
+  });
+
+  it("forwards user.token and still carries profile fields", async () => {
+    const api = arrive();
+    await connect({
+      key: "d24_pk_abc",
+      user: { token: "jwt.for.sara", name: "Sara", traits: { tier: "gold" } },
+    });
+    expect(api.connect).toHaveBeenCalledWith({
+      key: "d24_pk_abc",
+      origin: "https://resolvena.com",
+      user: { name: "Sara", traits: { tier: "gold" }, token: "jwt.for.sara" },
+    });
+  });
+
+  it("lets userToken win over user.token and a legacy HMAC user", async () => {
+    const api = arrive();
+    await connect({
+      key: "d24_pk_abc",
+      userToken: "jwt.preferred",
+      user: { id: "42", hash: "f00", token: "jwt.other", name: "Sara" },
+    });
+    expect(api.connect).toHaveBeenCalledWith({
+      key: "d24_pk_abc",
+      origin: "https://resolvena.com",
+      user: { id: "42", hash: "f00", name: "Sara", token: "jwt.preferred" },
+    });
+  });
+
   it("uses a core already on the page instead of loading another", async () => {
     const api = arrive();
     await connect({ key: "d24_pk_abc" });
