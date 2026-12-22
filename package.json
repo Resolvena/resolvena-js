@@ -59,7 +59,14 @@
     {
       "name": "@resolvena/messenger (esm, gzip)",
       "path": "packages/messenger/dist/index.js",
+      "import": "{ load, get }",
       "limit": "2.5 kB"
+    },
+    {
+      "name": "@resolvena/messenger connect() (esm, gzip)",
+      "path": "packages/messenger/dist/index.js",
+      "import": "{ connect }",
+      "limit": "1.5 kB"
     },
     {
       "name": "@resolvena/react (esm, gzip)",
